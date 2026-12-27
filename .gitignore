@@ -38,3 +38,10 @@ experiments/
 *.jpeg
 !CVLabWorkflows/testing/data/routines/**/*.json
 !CVLabWorkflows/testing/data/conf/conf_dummy.json
+
+# Selected manuscript diagrams used in the public guide
+!docs/images/PFD_1.jpg
+!docs/images/PFD_2.jpg
+
+# Synthetic documentation input only
+!docs/examples/demo-solution.json

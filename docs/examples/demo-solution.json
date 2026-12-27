@@ -1,0 +1,18 @@
+{
+  "metadata": {"experiment_name": "demo-solution", "experimenter": "Simulation"},
+  "experiment_mode": "analyte_in_electrolyte",
+  "num_samples": 1,
+  "parallel_echem_slots": 1,
+  "recipe": {
+    "solids": [
+      {"name": "Mock salt", "role": "salt", "cartridge_position": 1, "mass_mg": 10, "molecular_weight_g_mol": 100},
+      {"name": "Mock analyte", "role": "analyte", "cartridge_position": 2, "mass_mg": 1, "molecular_weight_g_mol": 100}
+    ],
+    "liquids": [{"name": "Mock solvent", "channel": 1, "volume_ml": 10}],
+    "final_volume_ml": 10
+  },
+  "cv_parameters": {
+    "i_range": "AUTO", "start_potential_v": 0, "potential_vertex_v": 1,
+    "scan_rate_mv_s": 100, "cycles": 2, "increment_v": 0.01
+  }
+}

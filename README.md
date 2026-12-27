@@ -2,9 +2,83 @@
 
 [Watch the platform demonstration](https://youtu.be/3tm7NqCpE-c) · [Experiment archive status](https://github.com/FranciscoMunguiaGaleano/CVLabUIBackend/blob/4bb9751ea0fc028266643dbfa866ccb2783c1af8/docs/zenodo.md)
 
+CVLab is a robotic laboratory for **cyclic voltammetry (CV)**. It brings sample preparation, electrode conditioning and electrochemical measurement onto one platform. A gantry moves vials and racks between stations, while a separate pipetting robot handles material deposited directly onto an electrode.
+
+An operator supervises the experiment and can control individual devices from the web interface. AI assistance is available for drafting experiment definitions and interpreting the measurements and electrode images in a PDF report.
+
+**First visit?** [Run a simulated measurement](docs/installation.md) with no instruments or AI account. For a complete experiment, follow the [operator guide](docs/experiments.md) with the [simulation recipe](docs/examples/demo-solution.json). For Python examples, see [CVLabCore](https://github.com/FranciscoMunguiaGaleano/CVLabCore#readme).
+
+[![Watch the CVLab demonstration on YouTube](https://i.ytimg.com/vi/3tm7NqCpE-c/hqdefault.jpg)](https://youtu.be/3tm7NqCpE-c)
+
+## Two ways to study a material
+
+Choose the workflow by asking **where the analyte will be during measurement**. In both modes the current runner first measures a blank, which provides a baseline for comparison. The process flow diagrams below focus on the sample. Follow the arrows across each row, reversing direction on the middle row. Light blue marks human tasks, dark blue marks machine operations and green marks AI assistance.
+
+### 1. Dissolve the analyte in the electrolyte
+
+**Recipe mode** · `analyte_in_electrolyte`
+
+Use this mode to study a species in solution. The operator checks the recipe and loads the consumables. The platform doses the supporting electrolyte, analyte and solvent into the removable vial, then mixes the solution. The station records pH, conditions the working electrode and purges the sample. During CV the potentiostat sweeps the potential out and back while recording current.
+
+![PFD 1. Dissolved sample preparation, electrode photography, pH and CV measurements, polishing and reporting](docs/images/PFD_1.jpg)
+
+Compare the sample and blank curves to see which features appear when the analyte is present. The pre- and post-CV pH readings and electrode images provide context for that comparison.
+
+### 2. Deposit the analyte on the working electrode
+
+**Recipe mode** · `analyte_on_working_electrode`
+
+Use this mode to study a coating. The platform prepares the supporting electrolyte separately. The pipetting robot transfers material from an upper-carousel vial onto the working electrode. After drying and photography, the coated electrode is immersed in the electrolyte for CV. The runner pauses for operator confirmation during electrode positioning.
+
+![PFD 2. Casting and drying a coating, measuring it in electrolyte, photographing the electrode and reporting](docs/images/PFD_2.jpg)
+
+Here the surface changes between the blank and sample measurements. Review the voltammograms alongside the photographs taken before and after the scan. Both workflows include electrode care and leave final cleanup to the operator.
+
+## Inside the machine
+
 ![CVLab platform from the draft manuscript](https://raw.githubusercontent.com/FranciscoMunguiaGaleano/CVLabCore/d89479f67e81696cea60f909daa394e33c938f33/docs/imgs/platform.jpg)
 
-CVLab prepares samples and blanks, moves racks and electrodes, records cyclic voltammograms and pH measurements, and generates illustrated reports. A human operator supervises the interactive workflow. The parent repository pins six Git submodules and includes standalone utilities. Keep the directory names below when installing editable Python dependencies.
+### Sample preparation and transport
+
+| Station | Hardware and role |
+| --- | --- |
+| Solid dispensing | A Mettler Toledo Quantos doses powders. The adjacent tower holds up to eight cartridges and rotates through 180°. |
+| Liquid handling | A six-port Tricontinent C-Series syringe pump delivers liquid through a pneumatically positioned hose. A pneumatic capper holds, opens and closes vials. |
+| Mixing | A powered lift secures up to three vials and lowers them into a sonicator. |
+| Transport and storage | A gantry with a parallel pneumatic gripper moves individual vials and complete racks. The upper carousel stores capped or uncapped vials for electrode deposition. The lower carousel stores four-vial racks. |
+
+### Why each rack has four vials
+
+The first vial lifts out so the gantry can take it through dispensing and mixing. The other three stay fixed in the rack. Peristaltic pumps fill them with water at the lower carousel before the rack travels to the electrochemistry station.
+
+| Vial | Purpose |
+| --- | --- |
+| 1 | Prepare the supporting electrolyte and hold the solution during CV. |
+| 2 | Rinse the pH probe after the pre-CV reading. |
+| 3 | Rinse the pH probe after the post-CV reading. |
+| 4 | Wet the working electrode or rinse it after measurement or polishing. |
+
+### Electrochemistry and electrode care
+
+The station carries **three electrode sets**, each with a working, reference and counter electrode connected to its own Ossila potentiostat. A servo raises the sets for deposition. The movable base positions the cells for immersion. Front stirrers mix the electrolyte, while rear stirrers agitate the electrode rinse water.
+
+For electrode conditioning, the operator can add alumina to a wetted abrasive disc. The robot can then perform an eight-cycle polishing sequence, rinse the working electrode, dry it with air and photograph the surface. The camera also records the electrode before and after a measurement.
+
+## Software architecture
+
+![Software architecture linking instruments and simulators to CVLabCore, the Flask backend, operator interface and AI](https://raw.githubusercontent.com/FranciscoMunguiaGaleano/CVLabCore/d89479f67e81696cea60f909daa394e33c938f33/docs/imgs/Software.jpg)
+
+### What happens when you press Start?
+
+1. **Interface** — The React **Potenciostats** page sends the selected channel and scan settings to the Flask backend on port 8080.
+2. **Instrument control** — The backend maps the channel to a device ID and calls CVLabCore. The active profile determines whether it contacts a simulator or an instrument service.
+3. **Results** — The browser downloads the returned CSV and requests a plot. This single measurement produces a curve. A full experiment also coordinates sample preparation, the blank, photography and reporting.
+
+### How the software reaches the hardware
+
+Raspberry Pi services expose the gantry, pipetting robot, dispensers and camera over HTTP. GRBL controllers drive the motion axes, an Arduino Opta PLC operates the pneumatics and relays, and Wi-Fi microcontrollers handle accessories such as the carousels and pumps. A separate Windows PC connects to the three potentiostats over USB and exposes the instrument software through a FastAPI service.
+
+The [software architecture guide](docs/architecture.md) shows how the operator interface and workflow runner reach these devices through CVLabCore.
 
 ## Get the complete platform
 
@@ -13,15 +87,29 @@ git clone --recurse-submodules https://github.com/FranciscoMunguiaGaleano/CVLab.
 cd CVLab
 ```
 
-For an existing clone run `git submodule update --init --recursive` after checking local edits. The parent commit records the exact component revisions. Save that commit ID with your experiment notes.
+The parent repository pins six Git submodules and includes standalone utilities. Keep the directory names below when installing editable Python dependencies. For an existing clone run `git submodule update --init --recursive` after checking local edits. Save the parent commit ID with your experiment notes to identify the exact component revisions.
 
 [Installation](docs/installation.md) · [Architecture](docs/architecture.md) · [Experiments and data](docs/experiments.md) · [Licensing](LICENSE)
 
-## Where to start
+## Project map
+
+| Responsibility | Main entry point | What to look for |
+| --- | --- | --- |
+| Operator interface | `CVLabUIFrontend/frontend/cvlabui/src/App.js` | Device pages, AI Scientist and the rEasype editor |
+| Backend | `CVLabUIBackend/backend/app.py` | Flask routes under `/api/v1` and shared device clients |
+| Hardware library | `CVLabCore/cvlab/devices/base.py` | HTTP requests, TCP commands and robot control |
+| Simulation | `CVLabDummyServers/servers/dummy_servers.py` | 17 simulated services on ports 5000–5016 |
+| Experiment execution | `CVLabUIBackend/backend/workflows/workflow_executer.py` | Interactive menu, blank and sample sequencing |
+| Analysis and reporting | `workflow_helpers.py` and `automated_analysis.py` beside the runner | Curve processing, AI interpretation and PDF rendering |
+| Storage | `CVLabUIBackend/backend/results/<run>/` | Input copy, logs, JSON, CSV, figures and reports on disk |
+
+The backend and simulator include [offline checks](docs/installation.md#offline-checks). They cover selected API and device behaviours. Mechanical clearance, calibration and scientific validity require separate verification.
+
+### Package guides
 
 | Task | Component |
 | --- | --- |
-| Use the device classes from Python | [CVLabCore](https://github.com/FranciscoMunguiaGaleano/CVLabCore/blob/d89479f67e81696cea60f909daa394e33c938f33/README.md) |
+| Use the device classes from Python | [CVLabCore](https://github.com/FranciscoMunguiaGaleano/CVLabCore#readme) |
 | Try the simulated instruments | [CVLabDummyServers](https://github.com/FranciscoMunguiaGaleano/CVLabDummyServers/blob/3f9dd17bad9ef47c93b9a4927bd37d2b228d0dc6/README.md) |
 | Run Flask, configure experiments and generate PDFs | [CVLabUIBackend](https://github.com/FranciscoMunguiaGaleano/CVLabUIBackend/blob/4bb9751ea0fc028266643dbfa866ccb2783c1af8/README.md) |
 | Operate the UI and open reports | [CVLabUIFrontend](https://github.com/FranciscoMunguiaGaleano/CVLabUIFrontend/blob/d5674dfbde9a5b9d1659ba14c9ac63b71d4fb3ed/README.md) |
@@ -33,8 +121,4 @@ For an existing clone run `git submodule update --init --recursive` after checki
 | Read a Toledo meter | [phMetterToledopy](phMetterToledopy/README.md) |
 | Explore potentiostat APIs | [CVLabPotentiostats](CVLabPotentiostats/README.md) |
 
-The AI Scientist and workflow implementation live in the backend. The similarly named workspace folders are placeholders. Figures reproduced here and in the package guides come from the incomplete manuscript in `An_Intelligent_Robotic_Platform_for_Electrochemistry`. Use the source and configuration files for current interfaces.
-
-## Local development
-
-Use an isolated Python environment. Install each component from its own directory so the relative path to CVLabCore resolves. In separate terminals with that environment active, follow the dummy server and backend guides. Start the backend with **CVLAB_SIMULATION=1**. The default selects physical equipment. Review the frontend target addresses before operating any controls. The simulation flag only governs backend device selection and the workflow runner. Diagnostic scripts, firmware and external AI calls are separate.
+The platform photograph, process diagrams and architecture figure come from the draft CVLab manuscript. The [operator guide](docs/experiments.md) describes the current supervised implementation and its limits.
