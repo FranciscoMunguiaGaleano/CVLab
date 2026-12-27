@@ -46,8 +46,8 @@ After [installation](docs/installation.md#conda-setup), start Flask from `CVLabU
 
 | Setup | Flask | React | Flask address used by the browser |
 | --- | --- | --- | --- |
-| Home simulation | `CVLAB_SIMULATION=1 python app.py` | `npm run sim` | `http://127.0.0.1:8080` |
-| University CVLab router | `python app.py` with `CVLAB_SIMULATION` unset | `npm start` | `http://192.168.0.142:8080` |
+| Simulation | `CVLAB_SIMULATION=1 python app.py` | `npm run sim` | `http://127.0.0.1:8080` |
+| Connected to Physical Machine | `python app.py` with `CVLAB_SIMULATION` unset | `npm start` | `http://192.168.0.142:8080` |
 
 Start the dummy servers for simulated measurements. To review or save recipes at home, Flask and React are sufficient. The browser selects a server and Flask selects the devices. Verify both the address and profile in the banner before operating any controls.
 
