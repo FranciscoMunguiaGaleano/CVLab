@@ -26,7 +26,7 @@ The bundled fallback `dummy_rEasype.json` uses an unsupported mode and different
 From the CVLab root in a new terminal, run the bundled example as shown. For a saved rEasype definition, replace `../../docs/examples/demo-solution.json` with the saved filename. Repeated runs get separate folders such as `demo-solution` and `demo-solution_2`.
 
 ```bash
-. .venv/bin/activate
+conda activate cvlab
 cd CVLabUIBackend/backend
 CVLAB_SIMULATION=1 cvlab-workflow run ../../docs/examples/demo-solution.json --report-number 1
 ```
@@ -47,7 +47,7 @@ For a simulated polishing session only, use `CVLAB_SIMULATION=1 cvlab-workflow p
 
 ### Run a saved recipe in the browser
 
-Choose **Workflows → Refresh**, select a recipe and review the JSON and device profile. For a simulator run verify **Simulation** before starting. Choose **Edit in rEasype** to change a recipe or **Run experiment** to use it as saved. Keep the backend terminal visible for prompts. The report list covers all runs.
+For local simulation, start React with `npm run sim` and Flask with `CVLAB_SIMULATION=1` as described in the [setup guide](installation.md). Choose **Workflows → Refresh**, select a recipe and review the JSON and device profile. For a simulator run verify **Simulation** before starting. Choose **Edit in rEasype** to change a recipe or **Run experiment** to use it as saved. Keep the backend terminal visible for prompts. The report list covers all runs.
 
 The **rEasype → Run Experiment** button posts the JSON currently in the editor to `/api/v1/aiscientist/run`. Flask validates and saves that definition, then launches `python -m CVLabWorkflows.workflow_executer run <saved-file>` in the backend working directory. It inherits the backend's device profile, waits for completion and can require terminal input. Use one launch method per run. Keep manual controls idle while the runner owns the equipment.
 

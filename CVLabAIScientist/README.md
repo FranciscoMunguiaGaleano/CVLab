@@ -32,3 +32,7 @@ if errors:
 ```
 
 Run `python -m unittest discover -s CVLabAIScientist/tests` for offline tests.
+
+## Software licence
+
+The original CVLab software in this repository is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). This grant excludes manuscript text and figures, photographs, experimental data and third-party materials. Third-party components retain their own terms.

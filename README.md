@@ -40,6 +40,18 @@ For electrode conditioning, the operator can add alumina to a wetted abrasive di
 
 **First visit?** [Run a simulated measurement](docs/installation.md) with no instruments or AI account. For a complete experiment, follow the [operator guide](docs/experiments.md) with the [simulation recipe](docs/examples/demo-solution.json). For Python examples, see [CVLabCore](https://github.com/FranciscoMunguiaGaleano/CVLabCore#readme).
 
+### Which startup command should I use?
+
+After [installation](docs/installation.md#conda-setup), start Flask from `CVLabUIBackend/backend` and React from `CVLabUIFrontend/frontend/cvlabui` in separate terminals.
+
+| Setup | Flask | React | Flask address used by the browser |
+| --- | --- | --- | --- |
+| Home simulation | `CVLAB_SIMULATION=1 python app.py` | `npm run sim` | `http://127.0.0.1:8080` |
+| University CVLab router | `python app.py` with `CVLAB_SIMULATION` unset | `npm start` | `http://192.168.0.142:8080` |
+
+Start the dummy servers for simulated measurements. To review or save recipes at home, Flask and React are sufficient. The browser selects a server and Flask selects the devices. Verify both the address and profile in the banner before operating any controls.
+
+
 [![Watch the CVLab demonstration on YouTube](https://i.ytimg.com/vi/3tm7NqCpE-c/hqdefault.jpg)](https://youtu.be/3tm7NqCpE-c)
 
 ## Two ways to study a material
@@ -91,7 +103,7 @@ cd CVLab
 
 The parent repository pins six Git submodules and includes two editable Python packages alongside the standalone utilities. Keep the directory names below when installing editable Python dependencies. For an existing clone run `git submodule update --init --recursive` after checking local edits. Save the parent commit ID with your experiment notes to identify the exact component revisions.
 
-[Installation](docs/installation.md) · [Architecture](docs/architecture.md) · [Experiments and data](docs/experiments.md) · [Licensing](LICENSE)
+[Conda setup and startup](docs/installation.md#conda-setup) · [Architecture](docs/architecture.md) · [Experiments and data](docs/experiments.md) · [Licensing](#software-licence)
 
 ## Project map
 
@@ -130,3 +142,14 @@ The backend and simulator include [offline checks](docs/installation.md#offline-
 **rEasype → Save** adds a recipe to **Workflows**. Select it there to review the JSON, run it or reopen it in rEasype. Both Workflows and Echem list the PDF reports.
 
 The [operator guide](docs/experiments.md) describes the current supervised implementation and its limits.
+
+## Software licence
+
+The original CVLab software in this repository is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). This grant excludes manuscript text and figures, photographs, experimental data and third-party materials. Third-party components retain their own terms.
+
+This covers CVLabWorkflows, CVLabWorkflowsCore, CVLabAIScientist, CVLabClients, CVLabPhCalibrator, CVLabPotentiostats, phMetterToledopy and the original software in the parent repository. Each submodule has its own licence at the pinned revision.
+
+| Submodules | Licence in the component |
+| --- | --- |
+| [Core](CVLabCore/LICENSE), [DummyServers](CVLabDummyServers/LICENSE), [Raspberry Pi servers](CVLab_servers/LICENSE) | Existing GNU GPL v3 text |
+| [Firmware](CVLabFirmware/LICENSE), [Backend](CVLabUIBackend/LICENSE), [Frontend](CVLabUIFrontend/frontend/LICENSE) | GPL-3.0-only |
