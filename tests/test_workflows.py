@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 from CVLabWorkflows import workflow_executer as runner
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class WorkflowTests(unittest.TestCase):
@@ -25,7 +25,11 @@ class WorkflowTests(unittest.TestCase):
         self.experiment = runner.load_json(ROOT / "docs/examples/demo-solution.json")
         self.recipe.write_text(json.dumps(self.experiment))
         self.args = ["--backend", str(self.backend)]
-        self.run_dir = self.backend / "results" / "sample"
+        home = self.backend / "workflows"
+        env = patch.dict(os.environ, CVLAB_WORKFLOWS_DIR=str(home))
+        env.start()
+        self.addCleanup(env.stop)
+        self.run_dir = home / "results" / "sample"
 
     def test_physical_run_cancelled_before_device_creation(self):
         args = runner.parse_args(self.args + ["run", str(self.recipe)])
@@ -46,6 +50,8 @@ class WorkflowTests(unittest.TestCase):
         for mode in ("analyte_in_electrolyte", "analyte_on_working_electrode"):
             with self.subTest(mode=mode):
                 self.exercise_mode(mode)
+                self.run_dir = self.run_dir.with_name("sample_2")
+        self.assertFalse((self.backend / "results").exists())
 
     def exercise_mode(self, mode):
         self.experiment["experiment_mode"] = mode

@@ -12,7 +12,7 @@ cvlab-workflow --help
 CVLAB_SIMULATION=1 cvlab-workflow --backend CVLabUIBackend/backend run docs/examples/demo-solution.json --report-number 1
 ```
 
-The module form is `python -m CVLabWorkflows.workflow_executer`. Put the optional `--backend` before the action. It defaults to the current directory. Paths to recipes are relative to the shell directory, with a fallback to the backend's data/aisuggestions/experiments directory.
+The module form is `python -m CVLabWorkflows.workflow_executer`. Put the optional `--backend` before the action. It defaults to the current directory. Paths to recipes are relative to the shell directory, then looked up by filename in `CVLabWorkflows/recipes/` and finally in the legacy backend folder `data/aisuggestions/experiments/`.
 
 | Command | Purpose |
 | --- | --- |
@@ -24,12 +24,14 @@ Run and report accept `--model` (mini, luna, terra or astra) and `--report-numbe
 
 **Simulation is opt-in.** Set CVLAB_SIMULATION=1 on every simulated run or polish command. Physical execution asks for RUN before device initialization. Other operator prompts remain in the procedure. A noninteractive job cannot answer them. See the [operator guide](../docs/experiments.md) for recipe constraints and report locations.
 
-## Running from rEasype
+## Saved workflows
+
+With the editable installation, **rEasype → Save** creates a local JSON file in `CVLabWorkflows/recipes/`. Select it in **Workflows** to review, edit or run. The CLI also accepts a JSON file anywhere on disk. Each run gets a new folder in `CVLabWorkflows/results/`. Repeat names receive numeric suffixes. Each experiment stores its recipe in `input/`, logs in `logs/`, measurements and PDFs in `data/` and images in `imgs/`.
+
+Both folders are ignored by Git. Back them up separately. To use another writable location, set `CVLAB_WORKFLOWS_DIR` to the same absolute directory for Flask and the CLI. To migrate an older checkout, move saved recipe JSON files into `recipes/` and the previous backend results tree into `results/archive/`. Preserve the archive layout so the PDF browser can find earlier reports. For report regeneration, pass the exact JSON under the desired run's `input/` directory.
+
+## Running from rEasype or Workflows
 
 **Run Experiment** sends the current JSON to the Flask backend. The backend validates the definition and saves it before invoking the runner as a Python module. It waits for the subprocess to exit. Respond to prompts in the backend terminal. The Flask process must use the same environment as the installed packages.
 
-The CLI logs to the terminal and to `results/<run>/logs/workflow.log`. Run the offline checks from the parent workspace with `python -m unittest discover -s CVLabWorkflows/tests`.
-
-## Manual device exercises
-
-[testing/test_all_devices.py](testing/test_all_devices.py) is a separate legacy diagnostic script. Its requirements.txt lists the dependency for those exercises only. Review the working directory, device targets and calibration paths before use. It issues device commands and is separate from the offline tests.
+The CLI logs to the terminal and to `results/<run>/logs/workflow.log`. Run the offline checks from the parent workspace with `python -m unittest discover -s tests`.

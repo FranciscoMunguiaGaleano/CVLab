@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import time
 
+from CVLabWorkflows import storage
 from cvlab_ai.proposals import REPORT_MODELS
 
 logger = logging.getLogger(__name__)
@@ -31,7 +32,7 @@ MEASUREMENTS = (
 
 
 def run_paths(root):
-    results = root / "results"
+    results = root / "results" if (root / "results/data").is_dir() else root
     return {
         "workflow": root,
         "logs": root / "logs",
@@ -211,20 +212,24 @@ def execute(args):
     if not templates.is_dir():
         raise ValueError("Use --backend to specify the CVLabUIBackend/backend directory")
     if args.action == "polish":
-        root = backend / "results" / datetime.now().strftime("polish-%Y%m%d-%H%M%S")
+        root = storage.new_run(datetime.now().strftime("polish-%Y%m%d-%H%M%S"))
     else:
-        source = args.recipe if args.recipe.is_file() else templates / "experiments" / args.recipe
+        source = args.recipe
+        if not source.is_file():
+            source = storage.recipes(backend).get(str(source), source)
         source = source.resolve(strict=True)
         experiment = load_json(source)
-        root = (
-            source.parent.parent
-            if source.parent.name == "input"
-            else backend / "results" / source.stem
-        )
         if not template.is_file():
             raise FileNotFoundError(template)
         if args.action == "run":
             parameters = settings(experiment)
+            root = storage.new_run(source.stem)
+        elif source.parent.name == "input":
+            root = source.parent.parent
+        else:
+            root = storage.home() / "results" / source.stem
+            if not root.exists():
+                root = storage.home() / "results/archive" / source.stem
     paths = run_paths(root)
     if args.action == "report" and not paths["data"].is_dir():
         raise FileNotFoundError(f"No run data at {paths['data']}")

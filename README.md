@@ -105,7 +105,7 @@ The parent repository pins six Git submodules and includes two editable Python p
 | Device sequencing | `CVLabWorkflowsCore/operations.py` | Station clients, preparation, washing and motion routines |
 | AI assistance | `CVLabAIScientist/cvlab_ai/` | Proposal generation, validation and report interpretation |
 | Analysis and reporting | `CVLabWorkflowsCore/workflow_helpers.py` and `automated_analysis.py` | Curve processing, CSV export and PDF rendering |
-| Storage | `CVLabUIBackend/backend/results/<run>/` | Input copy, logs, JSON, CSV, figures and reports on disk |
+| Storage | `CVLabWorkflows/recipes/` and `CVLabWorkflows/results/<run>/` | Input copy, logs, JSON, CSV, figures and reports on disk |
 
 The backend and simulator include [offline checks](docs/installation.md#offline-checks). They cover selected API and device behaviours. Mechanical clearance, calibration and scientific validity require separate verification.
 
@@ -123,9 +123,10 @@ The backend and simulator include [offline checks](docs/installation.md#offline-
 | Run an experiment or regenerate a report | [CVLabWorkflows](CVLabWorkflows/README.md) |
 | Reuse station operations and scientific analysis | [CVLabWorkflowsCore](CVLabWorkflowsCore/README.md) |
 | Understand proposals, prompts and interpretation | [CVLabAIScientist](CVLabAIScientist/README.md) |
-| Review manual integration exercises | [Device exercises](CVLabWorkflows/testing/test_all_devices.py) |
 | Calibrate the analogue probe | [CVLabPhCalibrator](CVLabPhCalibrator/README.md) |
 | Read a Toledo meter | [phMetterToledopy](phMetterToledopy/README.md) |
 | Explore potentiostat APIs | [CVLabPotentiostats](CVLabPotentiostats/README.md) |
+
+**rEasype → Save** adds a recipe to **Workflows**. Select it there to review the JSON, run it or reopen it in rEasype. Both Workflows and Echem list the PDF reports.
 
 The [operator guide](docs/experiments.md) describes the current supervised implementation and its limits.

@@ -30,14 +30,13 @@ dist/
 # Measurements, local configuration and scratch assets
 results/
 experiments/
+/CVLabWorkflows/recipes/
 *.csv
 *.json
 *.png
 *.jpg
 *.JPG
 *.jpeg
-!CVLabWorkflows/testing/data/routines/**/*.json
-!CVLabWorkflows/testing/data/conf/conf_dummy.json
 
 # Selected manuscript diagrams used in the public guide
 !docs/images/PFD_1.jpg

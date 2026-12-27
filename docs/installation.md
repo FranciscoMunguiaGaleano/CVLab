@@ -56,7 +56,7 @@ Expect a CSV headed `Potential,Current,Cycle` with 800 simulated rows across two
 
 ## 4. Terminal C · use the browser
 
-The current React pages embed backend addresses. **Starting the simulator does not redirect the browser.** In a disposable development clone, use your editor's Find in Files under `CVLabUIFrontend/frontend/cvlabui/src/pages`. Replace the lab base URL `http://192.168.0.142:8080` with `http://127.0.0.1:8080` in the JSX files. Keep the API paths. Verify all active addresses in that folder point to loopback. Keep this local change out of deployment commits.
+The current React pages embed backend addresses. **Starting the simulator does not redirect the browser.** In a disposable development clone, use your editor's Find in Files under `CVLabUIFrontend/frontend/cvlabui/src/pages`. Replace the lab base URL `http://192.168.0.142:8080` with `http://127.0.0.1:8080` in the JSX files and `workflowApi.js`. Keep the API paths. Verify all active addresses in that folder point to loopback. Keep this local change out of deployment commits.
 
 ```bash
 cd CVLabUIFrontend/frontend/cvlabui
@@ -79,7 +79,7 @@ From the workspace root with the Python environment active, run these without an
 . .venv/bin/activate
 (cd CVLabDummyServers && python -m unittest discover -s tests)
 (cd CVLabUIBackend && python -m unittest discover -s tests)
-python -m unittest discover -s CVLabWorkflows/tests
+python -m unittest discover -s tests
 python -m unittest discover -s CVLabAIScientist/tests
 ```
 

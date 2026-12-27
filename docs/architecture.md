@@ -2,7 +2,7 @@
 
 The React UI sends HTTP requests to the Flask backend. Its device manager creates CVLabCore clients for individual instruments. The backend launches the installed CVLabWorkflows module as a subprocess. The runner creates separate clients in a Station instance. Set CVLAB_SIMULATION=1 in each manual launch. Report-only execution reads existing files without creating a Station.
 
-The [root package definition](../pyproject.toml) installs two sibling Python packages. [CVLabWorkflows](../CVLabWorkflows/README.md) selects and sequences an experiment. [CVLabWorkflowsCore](../CVLabWorkflowsCore/README.md) implements instrument operations, curve analysis and PDF rendering. [CVLabAIScientist](../CVLabAIScientist/README.md) handles model interactions separately. The backend owns the prompt templates, device profiles, calibration, routines, saved inputs and results. Installing the packages does not move laboratory data.
+The [root package definition](../pyproject.toml) installs two sibling Python packages. [CVLabWorkflows](../CVLabWorkflows/README.md) selects and sequences an experiment. [CVLabWorkflowsCore](../CVLabWorkflowsCore/README.md) implements instrument operations, curve analysis and PDF rendering. [CVLabAIScientist](../CVLabAIScientist/README.md) handles model interactions separately. The backend owns the prompt templates, device profiles, calibration and routines. Flask and the CLI share [workflow storage](../CVLabWorkflows/storage.py) for recipes and per-run results. Installing the packages does not move laboratory data.
 
 ```mermaid
 flowchart LR
@@ -14,7 +14,9 @@ flowchart LR
   Core --> Sim[Dummy HTTP and TCP services]
   Core --> Pi[Raspberry Pi services]
   Core --> Board[Arduino and Opta controllers]
-  Runner --> Reports[Measurements and reports]
+  API --> Recipes[CVLabWorkflows/recipes]
+  Recipes --> Runner
+  Runner --> Reports[CVLabWorkflows/results]
   API --> AI[CVLabAIScientist]
   Shared --> AI
   API --> Reports
