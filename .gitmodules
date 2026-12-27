@@ -1,0 +1,18 @@
+[submodule "CVLabCore"]
+	path = CVLabCore
+	url = https://github.com/FranciscoMunguiaGaleano/CVLabCore.git
+[submodule "CVLabFirmware"]
+	path = CVLabFirmware
+	url = https://github.com/FranciscoMunguiaGaleano/CVLabFirmware.git
+[submodule "CVLab_servers"]
+	path = CVLab_servers
+	url = https://github.com/FranciscoMunguiaGaleano/CVLab_servers.git
+[submodule "CVLabDummyServers"]
+	path = CVLabDummyServers
+	url = https://github.com/FranciscoMunguiaGaleano/CVLabDummyServers.git
+[submodule "CVLabUIBackend"]
+	path = CVLabUIBackend
+	url = https://github.com/FranciscoMunguiaGaleano/CVLabUIBackend.git
+[submodule "CVLabUIFrontend"]
+	path = CVLabUIFrontend/frontend
+	url = https://github.com/FranciscoMunguiaGaleano/CVLabUIFrontend.git

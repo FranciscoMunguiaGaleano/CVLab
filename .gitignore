@@ -1,0 +1,40 @@
+# Draft manuscript and publishing sources
+/An_Intelligent_Robotic_Platform_for_Electrochemistry/
+*.tex
+*.bib
+*.bst
+*.aux
+*.log
+*.pdf
+
+# Local environment and credentials
+/.agents/
+/.aws/
+/.codex/
+/cvlabenv/
+.venv/
+venv/
+.env*
+*.pem
+*.key
+arduino_secrets.h
+__pycache__/
+*.py[cod]
+.vscode/
+.idea/
+.DS_Store
+node_modules/
+build/
+dist/
+
+# Measurements, local configuration and scratch assets
+results/
+experiments/
+*.csv
+*.json
+*.png
+*.jpg
+*.JPG
+*.jpeg
+!CVLabWorkflows/testing/data/routines/**/*.json
+!CVLabWorkflows/testing/data/conf/conf_dummy.json
