@@ -56,7 +56,7 @@ Start the dummy servers for simulated measurements. To review or save recipes at
 
 ## Two ways to study a material
 
-Choose the workflow by asking **where the analyte will be during measurement**. In both modes the current runner first measures a blank, which provides a baseline for comparison. The process flow diagrams below focus on the sample. Follow the arrows across each row, reversing direction on the middle row. Light blue marks human tasks, dark blue marks machine operations and green marks AI assistance.
+Choose the workflow by asking **where the analyte will be during measurement**. In **AI Scientist** or **rEasype**, choose **Blank + experiment** (default), **Experiment only** or **Blank only**. The [measurement and electrode settings](docs/experiments.md#measurements-and-electrodes) apply to both workflows. The process flow diagrams below focus on the sample. Follow the arrows across each row, reversing direction on the middle row. Light blue marks human tasks, dark blue marks machine operations and green marks AI assistance.
 
 ### 1. Dissolve the analyte in the electrolyte
 
@@ -128,7 +128,7 @@ The backend and simulator include [offline checks](docs/installation.md#offline-
 | Use the device classes from Python | [CVLabCore](https://github.com/FranciscoMunguiaGaleano/CVLabCore#readme) |
 | Try the simulated instruments | [CVLabDummyServers](https://github.com/FranciscoMunguiaGaleano/CVLabDummyServers/blob/3f9dd17bad9ef47c93b9a4927bd37d2b228d0dc6/README.md) |
 | Run Flask, configure experiments and generate PDFs | [CVLabUIBackend](https://github.com/FranciscoMunguiaGaleano/CVLabUIBackend#readme) |
-| Operate the UI and open reports | [CVLabUIFrontend](https://github.com/FranciscoMunguiaGaleano/CVLabUIFrontend/blob/d5674dfbde9a5b9d1659ba14c9ac63b71d4fb3ed/README.md) |
+| Operate the UI and open reports | [CVLabUIFrontend](https://github.com/FranciscoMunguiaGaleano/CVLabUIFrontend#readme) |
 | Identify Raspberry Pi services | [CVLab_servers](https://github.com/FranciscoMunguiaGaleano/CVLab_servers/blob/32bda75b36c788dc163daddcd3264ef4b4043f74/README.md) |
 | Diagnose individual services | [CVLabClients](CVLabClients/README.md) |
 | Match embedded mechanisms to sketches | [CVLabFirmware](https://github.com/FranciscoMunguiaGaleano/CVLabFirmware/blob/9d01206a31ff2bb88cf99d7312d29607d012324d/README.md) |
@@ -139,7 +139,7 @@ The backend and simulator include [offline checks](docs/installation.md#offline-
 | Read a Toledo meter | [phMetterToledopy](phMetterToledopy/README.md) |
 | Explore potentiostat APIs | [CVLabPotentiostats](CVLabPotentiostats/README.md) |
 
-**rEasype → Save** adds a recipe to **Workflows**. Select it there to review the JSON, run it or reopen it in rEasype. Both Workflows and Echem list the PDF reports.
+**rEasype → Save** adds a recipe to **Workflows**. Select it there to review the JSON, run it or reopen it in rEasype. Both Workflows and rEasype list the PDF reports. **AI Scientist → Save chat** stores the conversation and all attached proposals in `CVLabWorkflows/chats/`. See [saved chats](docs/experiments.md#saved-chats) for how to reopen them.
 
 The [operator guide](docs/experiments.md) describes the current supervised implementation and its limits.
 

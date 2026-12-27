@@ -1,10 +1,19 @@
 """Validate the shared experiment format before saving or submitting it."""
 
 
+from .measurement import measurement_options
+from .proposals import report_model
+
+
 def validate_experiment(experiment):
     errors = []
     if not isinstance(experiment, dict):
         return ["Experiment must be a JSON object."]
+    try:
+        measurement_options(experiment)
+        report_model(experiment)
+    except ValueError as error:
+        errors.append(str(error))
     # ========================================================
     # EXPERIMENT MODE
     # ========================================================

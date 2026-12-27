@@ -5,7 +5,6 @@ import json
 import math
 import os
 import re
-import time
 from io import BytesIO, StringIO
 from math import trunc
 
@@ -27,6 +26,7 @@ from cvlab.devices import (
     ToledoPhMeter,
 )
 from cvlab.utils.config import load_config
+from cvlab.utils.timing import instrument_wait
 
 
 logger = logging.getLogger(__name__)
@@ -36,6 +36,7 @@ LIQUIDS_CHANNELS = {1: "I2", 2: "I3", 3: "I4", 4: "I5", 5: "I6"}
 
 class Station:
     def __init__(self, backend, simulation):
+        self.wait = instrument_wait(simulation)
         self.TOP_CAROUSEL_CONF = (
             backend / "data" / "routines" / "top_carousel" / "top_carousel.json"
         )
@@ -94,7 +95,10 @@ class Station:
             stirrer_port=config.STIRRER_PORT,
         )
 
-        self.capper = Capper(name="Capper", capper_url=config.PLC_URL, capper_port=config.PLC_PORT)
+        self.capper = Capper(
+            name="Capper", capper_url=config.PLC_URL, capper_port=config.PLC_PORT,
+            simulation=simulation,
+        )
         self.mixer = Mixer(
             name="Mixer",
             mixer_url=config.PLC_URL,
@@ -137,6 +141,7 @@ class Station:
             toledophmeter_url=config.TOLEDO_PH_METER_URL,
             servo_url=config.SERVO_URL,
             servo_port=config.SERVO_PORT,
+            simulation=simulation,
         )
 
         self.camera = Camera(name="EchemCamera", camera_url=config.CAMERA_URL)
@@ -363,20 +368,20 @@ class Station:
         for gcode in gcodes:
             self.send_pipette_robot_gcode(gcode)
             self.pipette_bot.pipette_wait_until_idle()
-            time.sleep(0.1)
+            self.wait(0.1)
             self.pipette_bot.pipette_wait_until_idle()
-            time.sleep(0.1)
+            self.wait(0.1)
             self.pipette_bot.pipette_wait_until_idle()
-            time.sleep(0.1)
+            self.wait(0.1)
 
     def home_pipette(
         self,
     ):
         self.pipette_bot.pipette_arm_home()
         self.pipette_bot.pipette_wait_until_idle()
-        time.sleep(0.1)
+        self.wait(0.1)
         self.pipette_bot.pipette_wait_until_idle()
-        time.sleep(0.1)
+        self.wait(0.1)
         self.pipette_bot.pipette_wait_until_idle()
         # pipette_bot.pipette_arm_home();pipette_bot.pipette_wait_until_idle()
         # pipette_bot.pipette_arm_home();pipette_bot.pipette_wait_until_idle()
@@ -456,16 +461,16 @@ class Station:
         command = gcode.strip()
 
         if command == "M100":
-            time.sleep(5)
+            self.wait(5)
             self.arm.open_gripper()
-            time.sleep(1.5)
+            self.wait(1.5)
 
             return {"ok": True, "message": "[INFO] Gripper open"}
 
         elif command == "M200":
-            time.sleep(5)
+            self.wait(5)
             self.arm.close_gripper()
-            time.sleep(1.5)
+            self.wait(1.5)
 
             return {"ok": True, "message": "[INFO] Gripper closed"}
 
@@ -502,11 +507,11 @@ class Station:
         for gcode in gcodes:
             self.send_robot_gcode_arm(gcode)
             self.arm.wait_until_idle()
-            time.sleep(0.1)
+            self.wait(0.1)
             self.arm.wait_until_idle()
-            time.sleep(0.1)
+            self.wait(0.1)
             self.arm.wait_until_idle()
-            time.sleep(0.1)
+            self.wait(0.1)
 
     def home_arm(
         self,
@@ -655,11 +660,11 @@ class Station:
 
             self.send_robot_gcode_echem(gcode)
             self.echem.wait_until_idle()
-            time.sleep(0.2)
+            self.wait(0.2)
             self.echem.wait_until_idle()
-            time.sleep(0.2)
+            self.wait(0.2)
             self.echem.wait_until_idle()
-            time.sleep(0.2)
+            self.wait(0.2)
 
     def semicircle_g1(self, start, end, direction=1, segments=20, feed=500):
         """
@@ -740,7 +745,6 @@ class Station:
             # P4 -> P1 semicircle
             self.semicircle_g1(p4, p1, direction=-1, segments=10)
             self.echem.wait_until_idle()
-        # time.sleep(2)
         logger.info(f"Moving polishing disc below electrode {electrode_id}")
         gcode = f"G1 X{p1[0]} Y{p1[1]} Z{p1[2]-2} F500"
         self.send_robot_gcode_echem(gcode)
@@ -753,40 +757,40 @@ class Station:
         TIMES = {1: [1, 1, 1, 1], 2: [1, 1, 1, 1], 3: [1, 1, 1, 1]}
         logger.info(f"Washing electrodes for {cycles} cycles")
         self.echem.turn_washers_on()
-        time.sleep(TIMES[electrode_id][0])
+        self.wait(TIMES[electrode_id][0])
         self.echem.turn_washers_off()
-        time.sleep(TIMES[electrode_id][1])
+        self.wait(TIMES[electrode_id][1])
         for cycle in range(0, cycles):
             self.echem.turn_washers_on()
-            time.sleep(TIMES[electrode_id][2])
+            self.wait(TIMES[electrode_id][2])
             self.echem.turn_washers_off()
-            time.sleep(TIMES[electrode_id][3])
+            self.wait(TIMES[electrode_id][3])
         logger.info("Washing electrodes cycle finished.")
 
     def stirr_samples(self, cycles=20, sample_slot_id=2):
         TIMES = {1: [1.5, 1, 1.2, 1], 2: [1.1, 1.1, 0.8, 1.4], 3: [1.1, 1, 1, 1]}
         logger.info(f"Stirring samples for {cycles} cycles")
         self.echem.turn_stirrers_on()
-        time.sleep(TIMES[sample_slot_id][0])
+        self.wait(TIMES[sample_slot_id][0])
         self.echem.turn_stirrers_off()
-        time.sleep(TIMES[sample_slot_id][1])
+        self.wait(TIMES[sample_slot_id][1])
         for cycle in range(0, cycles):
             self.echem.turn_stirrers_on()
-            time.sleep(TIMES[sample_slot_id][2])
+            self.wait(TIMES[sample_slot_id][2])
             self.echem.turn_stirrers_off()
-            time.sleep(TIMES[sample_slot_id][3])
+            self.wait(TIMES[sample_slot_id][3])
         logger.info("Stirring samples cycle finished.")
 
     def fill_washing_vials(self, carousel_slot=1):
         logger.info(f"Filling vials of carousel slot {carousel_slot}")
         self.bottom_carousel.move_absolute(str(9))
-        time.sleep(20)
+        self.wait(20)
         logger.info("Filling washing vials")
         self.bottom_carousel.turn_pumps_on()
-        time.sleep(22)
+        self.wait(22)
         self.bottom_carousel.turn_pumps_off()
         self.bottom_carousel.move_absolute(str(carousel_slot))
-        time.sleep(0)
+        self.wait(0)
 
     def prime_lines(self, source_port=1):
         return
@@ -794,9 +798,9 @@ class Station:
     def degassing_sample(self, degassing_time=5):
         logger.info(f"Degassing sample for {degassing_time} seconds")
         self.echem.purger_on()
-        time.sleep(degassing_time)
+        self.wait(degassing_time)
         self.echem.purger_off()
-        time.sleep(0.1)
+        self.wait(0.1)
         logger.info("Degassing completed")
         return
 
@@ -829,10 +833,10 @@ class Station:
         self.home_echem()
         logger.info("Homing bottom carousel")
         self.bottom_carousel.home()
-        time.sleep(10)
+        self.wait(10)
         logger.info(f"Moving bottom carousel to position {carousel_slot}")
         self.bottom_carousel.move_absolute(str(carousel_slot))
-        time.sleep(10)
+        self.wait(10)
 
         # Filling washing vials
 
@@ -845,7 +849,7 @@ class Station:
         logger.info("Opening quantos door")
         self.solids_dispenser.open_side_doors()
         self.solids_dispenser.open_front_door()
-        time.sleep(3)
+        self.wait(3)
         logger.info("Moving vial to quantos.")
         self.execute_routine_arm("pick_vial_from_bottom_carousel.json")
         self.execute_routine_arm("place_vial_in_quantos.json")
@@ -862,9 +866,9 @@ class Station:
         logger.info("Closing quantos doors.")
         self.solids_dispenser.close_side_doors()
         self.solids_dispenser.close_front_door()
-        time.sleep(5)
+        self.wait(5)
         logger.info("Dispensing.")
-        time.sleep(5)
+        self.wait(5)
         self.solids_dispenser.lock_dosing_head()
         # set antiestatic on
         # tare
@@ -882,7 +886,7 @@ class Station:
         logger.info("Opening quantos doors.")
         self.solids_dispenser.open_side_doors()
         self.solids_dispenser.open_front_door()
-        time.sleep(3)
+        self.wait(3)
         logger.info(
             f"Returning cartridge number {experiment['salt']['cartridge_pos']} with {experiment['salt']['sample_id']} to tower."
         )
@@ -901,9 +905,9 @@ class Station:
             logger.info("Closing quantos doors.")
             self.solids_dispenser.close_side_doors()
             self.solids_dispenser.close_front_door()
-            time.sleep(5)
+            self.wait(5)
             logger.info("Dispensing.")
-            time.sleep(5)
+            self.wait(5)
             self.solids_dispenser.lock_dosing_head()
             # set antiestatic on
             # tare
@@ -921,7 +925,7 @@ class Station:
             logger.info("Opening quantos doors.")
             self.solids_dispenser.open_side_doors()
             self.solids_dispenser.open_front_door()
-            time.sleep(3)
+            self.wait(3)
             logger.info(
                 f"Returning cartridge number {experiment['analyte']['cartridge_pos']} with {experiment['salt']['sample_id']} to tower."
             )
@@ -937,11 +941,11 @@ class Station:
         logger.info("Dispensing liquid.")
         # capper.hold_vial()
         self.liquids_dispenser.piston_to_dispense_position()
-        time.sleep(5)
+        self.wait(5)
         logger.debug("Pump status: %s", self.liquids_dispenser.status())
-        time.sleep(0.3)
+        self.wait(0.3)
         logger.debug("Pump valve: %s", self.liquids_dispenser.get_valve_pos())
-        time.sleep(0.3)
+        self.wait(0.3)
         self.liquid["liquid_id"] = liquids[1][2]
         self.liquid["volume"] = liquids[1][1] * 1000
         self.liquid["source_port"] = LIQUIDS_CHANNELS[1]
@@ -949,11 +953,11 @@ class Station:
             f"Dispensing {liquids[1][1]*1000} uL of {liquids[1][2]} from port {LIQUIDS_CHANNELS[1]}"
         )
         self.liquids_dispenser.dispense(self.liquid)
-        time.sleep(0.3)
+        self.wait(0.3)
         self.liquids_dispenser.move_home()
-        time.sleep(0.3)
+        self.wait(0.3)
         self.liquids_dispenser.piston_to_home_position()
-        time.sleep(5)
+        self.wait(5)
         # capper.release_vial()
         self.execute_routine_arm("pick_vial_from_capper.json")
 
@@ -965,12 +969,12 @@ class Station:
             self.execute_routine_arm("idle.json")
             logger.info("Mixing.")
             self.mixer.lower_lift()
-            time.sleep(15)
+            self.wait(15)
             self.mixer.turn_ultrasound_bath_on()
-            time.sleep(mixing_time)
+            self.wait(mixing_time)
             self.mixer.turn_ultrasound_bath_off()
             self.mixer.raise_lift()
-            time.sleep(15)
+            self.wait(15)
             self.execute_routine_arm("pick_vial_from_mixer_1.json")
 
         # Sample to carousel
@@ -1012,22 +1016,22 @@ class Station:
         self.home_echem()
         logger.info("Homing bottom carousel")
         self.bottom_carousel.home()
-        time.sleep(10)
+        self.wait(10)
         logger.info(f"Moving bottom carousel to position {carousel_slot}")
         self.bottom_carousel.move_absolute(str(carousel_slot))
-        time.sleep(10)
+        self.wait(10)
 
         # Filling washing vials
 
         logger.info(f"Filling vials of carousel slot {carousel_slot}")
         self.bottom_carousel.move_absolute(str(10))
-        time.sleep(20)
+        self.wait(20)
         logger.info("Filling washing vials")
         self.bottom_carousel.turn_pumps_on()
-        time.sleep(22)
+        self.wait(22)
         self.bottom_carousel.turn_pumps_off()
         self.bottom_carousel.move_absolute(str(carousel_slot))
-        time.sleep(0)
+        self.wait(0)
 
         # Vial in quantos
 
@@ -1036,7 +1040,7 @@ class Station:
         logger.info("Opening quantos door")
         self.solids_dispenser.open_side_doors()
         self.solids_dispenser.open_front_door()
-        time.sleep(3)
+        self.wait(3)
         logger.info("Moving vial to quantos.")
         self.execute_routine_arm("pick_vial_from_bottom_carousel.json")
         self.execute_routine_arm("place_vial_in_quantos.json")
@@ -1053,9 +1057,9 @@ class Station:
         logger.info("Closing quantos doors.")
         self.solids_dispenser.close_side_doors()
         self.solids_dispenser.close_front_door()
-        time.sleep(5)
+        self.wait(5)
         logger.info("Dispensing.")
-        time.sleep(5)
+        self.wait(5)
         self.solids_dispenser.lock_dosing_head()
         # set antiestatic on
         # tare
@@ -1073,7 +1077,7 @@ class Station:
         logger.info("Opening quantos doors.")
         self.solids_dispenser.open_side_doors()
         self.solids_dispenser.open_front_door()
-        time.sleep(3)
+        self.wait(3)
         logger.info(
             f"Returning cartridge number {experiment['salt']['cartridge_pos']} with {experiment['salt']['sample_id']} to tower."
         )
@@ -1092,9 +1096,9 @@ class Station:
             logger.info("Closing quantos doors.")
             self.solids_dispenser.close_side_doors()
             self.solids_dispenser.close_front_door()
-            time.sleep(5)
+            self.wait(5)
             logger.info("Dispensing.")
-            time.sleep(5)
+            self.wait(5)
             self.solids_dispenser.lock_dosing_head()
             # set antiestatic on
             # tare
@@ -1112,7 +1116,7 @@ class Station:
             logger.info("Opening quantos doors.")
             self.solids_dispenser.open_side_doors()
             self.solids_dispenser.open_front_door()
-            time.sleep(3)
+            self.wait(3)
             logger.info(
                 f"Returning cartridge number {experiment['analyte']['cartridge_pos']} with {experiment['salt']['sample_id']} to tower."
             )
@@ -1128,11 +1132,11 @@ class Station:
         logger.info("Dispensing liquid.")
         # capper.hold_vial()
         self.liquids_dispenser.piston_to_dispense_position()
-        time.sleep(5)
+        self.wait(5)
         logger.debug("Pump status: %s", self.liquids_dispenser.status())
-        time.sleep(0.3)
+        self.wait(0.3)
         logger.debug("Pump valve: %s", self.liquids_dispenser.get_valve_pos())
-        time.sleep(0.3)
+        self.wait(0.3)
         self.liquid["liquid_id"] = liquids[1][2]
         self.liquid["volume"] = liquids[1][1] * 1000
         self.liquid["source_port"] = LIQUIDS_CHANNELS[1]
@@ -1140,11 +1144,11 @@ class Station:
             f"Dispensing {liquids[1][1]*1000} uL of {liquids[1][2]} from port {LIQUIDS_CHANNELS[1]}"
         )
         self.liquids_dispenser.dispense(self.liquid)
-        time.sleep(0.3)
+        self.wait(0.3)
         self.liquids_dispenser.move_home()
-        time.sleep(0.3)
+        self.wait(0.3)
         self.liquids_dispenser.piston_to_home_position()
-        time.sleep(5)
+        self.wait(5)
         # capper.release_vial()
         self.execute_routine_arm("pick_vial_from_capper.json")
 
@@ -1156,12 +1160,12 @@ class Station:
             self.execute_routine_arm("idle.json")
             logger.info("Mixing.")
             self.mixer.lower_lift()
-            time.sleep(15)
+            self.wait(15)
             self.mixer.turn_ultrasound_bath_on()
-            time.sleep(mixing_time)
+            self.wait(mixing_time)
             self.mixer.turn_ultrasound_bath_off()
             self.mixer.raise_lift()
-            time.sleep(15)
+            self.wait(15)
             self.execute_routine_arm("pick_vial_from_mixer_1.json")
 
         # Sample to carousel
@@ -1218,9 +1222,9 @@ class Station:
         self.execute_routine_arm(f"measure_ph_in_rack_{echem_slot}.json")
         self.stirr_samples(cycles=3, sample_slot_id=echem_slot)
         self.ph_toledo_meter.press_read_button()
-        time.sleep(3)
+        self.wait(3)
         msg = self.ph_toledo_meter.read_ph()
-        time.sleep(2)
+        self.wait(2)
         ph_before = msg["pH"]
         temp_before = msg["temperature_C"]
         logger.info(f"Measurement done: {ph_before}")
@@ -1245,9 +1249,9 @@ class Station:
             self.execute_routine_echem("ph_measurement.json")
             logger.info("Drying electrodes")
             self.echem.dryer_on()
-            time.sleep(10)
+            self.wait(10)
             self.echem.dryer_off()
-            time.sleep(0.1)
+            self.wait(0.1)
             self.execute_routine_echem("idle.json")
             self.home_echem()
             self.execute_routine_echem("idle.json")
@@ -1259,7 +1263,7 @@ class Station:
         self.degassing_sample(degassing_time=purging_params["purging_time_s"])
         if purging_during_cv:
             self.echem.purger_on()
-            time.sleep(0.1)
+            self.wait(0.1)
 
         # CV Test logic
 
@@ -1354,7 +1358,7 @@ class Station:
                     )
 
         self.echem.purger_off()
-        time.sleep(0.1)
+        self.wait(0.1)
         self.execute_routine_echem("cv_end_position.json")
         self.execute_routine_echem("idle.json")
         self.home_echem()
@@ -1365,18 +1369,18 @@ class Station:
         self.execute_routine_echem("ph_measurement.json")
         if experiment_type == "analyte_in_electrolye":
             self.echem.dryer_on()
-            time.sleep(10)
+            self.wait(10)
             self.echem.dryer_off()
-            time.sleep(0.1)
+            self.wait(0.1)
         logger.info("Picking ph Probe")
         self.execute_routine_arm("pick_ph_probe.json")
         logger.info(f"Measuring ph in rack {echem_slot}")
         self.execute_routine_arm(f"measure_ph_in_rack_{echem_slot}.json")
         self.stirr_samples(cycles=3, sample_slot_id=1)
         self.ph_toledo_meter.press_read_button()
-        time.sleep(3)
+        self.wait(3)
         msg = self.ph_toledo_meter.read_ph()
-        time.sleep(2)
+        self.wait(2)
         ph_after = msg["pH"]
         temp_after = msg["temperature_C"]
         logger.info(f"Measurement done: {ph_after}")
@@ -1433,9 +1437,9 @@ class Station:
         self.execute_routine_arm(f"measure_ph_in_rack_{echem_slot}.json")
         self.stirr_samples(cycles=3, sample_slot_id=echem_slot)
         self.ph_toledo_meter.press_read_button()
-        time.sleep(3)
+        self.wait(3)
         msg = self.ph_toledo_meter.read_ph()
-        time.sleep(2)
+        self.wait(2)
         ph_before = msg["pH"]
         temp_before = msg["temperature_C"]
         logger.info(f"Measurement done: {ph_before}")
@@ -1460,9 +1464,9 @@ class Station:
         self.execute_routine_echem("ph_measurement.json")
         logger.info("Drying electrodes")
         self.echem.dryer_on()
-        time.sleep(10)
+        self.wait(10)
         self.echem.dryer_off()
-        time.sleep(0.1)
+        self.wait(0.1)
         self.execute_routine_echem("idle.json")
         self.home_echem()
         self.execute_routine_echem("idle.json")
@@ -1474,7 +1478,7 @@ class Station:
         self.degassing_sample(degassing_time=purging_params["purging_time_s"])
         if purging_during_cv:
             self.echem.purger_on()
-            time.sleep(0.1)
+            self.wait(0.1)
 
         # CV Test logic
 
@@ -1569,7 +1573,7 @@ class Station:
                     )
 
         self.echem.purger_off()
-        time.sleep(0.1)
+        self.wait(0.1)
         self.execute_routine_echem("cv_end_position.json")
         self.execute_routine_echem("idle.json")
         self.home_echem()
@@ -1583,9 +1587,9 @@ class Station:
         self.execute_routine_echem("ph_measurement.json")
         logger.info("Drying off electrodes")
         self.echem.dryer_on()
-        time.sleep(10)
+        self.wait(10)
         self.echem.dryer_off()
-        time.sleep(0.1)
+        self.wait(0.1)
         self.execute_routine_echem("idle.json")
         self.home_echem()
         ph_after = None
@@ -1597,10 +1601,10 @@ class Station:
         # Move camera under the requested electrode
 
         self.execute_routine_echem(f"camera_under_electrode_{electrode_number}.json")
-        time.sleep(3)
+        self.wait(3)
         # Capture image from Flask camera API
         electrode_photo = self.camera.capture()
-        time.sleep(2)
+        self.wait(2)
         self.execute_routine_echem("zero.json")
         # Save JPEG bytes to the requested file
         with open(file_name, "wb") as f:
@@ -1613,18 +1617,18 @@ class Station:
     def cast_working_electrode(self, electrode_num=2, carousel_slot=0, mixing_time=60, mixing=True):
         logger.info("Homing top carousel.")
         self.top_carousel.home()
-        time.sleep(10)
+        self.wait(10)
         logger.info(f"Moving top carousel to position {carousel_slot}.")
         self.top_carousel.move_absolute(str(2))
-        time.sleep(5)
+        self.wait(5)
         self.top_carousel.move_absolute(str(carousel_slot))
-        time.sleep(3)
+        self.wait(3)
 
         logger.info("Homing echem.")
         self.home_echem()
         logger.info("Raising electrodes")
         self.pipette_bot.lower_electrodes()
-        time.sleep(2)
+        self.wait(2)
         logger.info("Homing pipette")
         self.home_pipette()
         logger.info("Homing arm")
@@ -1637,15 +1641,15 @@ class Station:
             self.execute_routine_arm(f"place_vial_in_mixer_{electrode_num}.json")
             logger.info("Lowering lift.")
             self.mixer.lower_lift()
-            time.sleep(15)
+            self.wait(15)
             logger.info("Sonicating.")
             self.mixer.turn_ultrasound_bath_on()
-            time.sleep(mixing_time)
+            self.wait(mixing_time)
             self.mixer.turn_ultrasound_bath_off()
-            time.sleep(0.5)
+            self.wait(0.5)
             logger.info("Raising lift.")
             self.mixer.raise_lift()
-            time.sleep(15)
+            self.wait(15)
             # pick vial from mixer
             logger.info("Picking vial from mixer")
             self.execute_routine_arm(f"pick_vial_from_mixer_{electrode_num}.json")
@@ -1655,11 +1659,11 @@ class Station:
 
         logger.info("Uncapping vial.")
         self.capper.hold_vial()
-        time.sleep(2)
+        self.wait(2)
         self.capper.uncap()
-        time.sleep(3)
+        self.wait(3)
         self.capper.release_vial()
-        time.sleep(2)
+        self.wait(2)
         # pick vial from capper
         logger.info("Picking uncapped vial")
         self.execute_routine_arm("pick_vial_from_capper.json")
@@ -1669,7 +1673,7 @@ class Station:
         # move top carousel to sampling position
         logger.info("Carousel to sampling position")
         self.top_carousel.move_absolute("sampling")
-        time.sleep(10)
+        self.wait(10)
         logger.info("Picking tip.")
         # move echem to under tip 00
         self.execute_routine_echem("under_pipette_tip_00.json")
@@ -1687,7 +1691,7 @@ class Station:
         self.execute_routine_pipette_robot("inside_sampling_vial.json")
         # load
         self.pipette_bot.pipette_load()
-        time.sleep(5)
+        self.wait(5)
         # move pipette over sampling vial
         self.execute_routine_pipette_robot("above_sampling_vial.json")
         # move pipette over  electrode 2
@@ -1697,21 +1701,21 @@ class Station:
         self.execute_routine_echem("casting_position.json")
         # sample
         self.pipette_bot.pipette_unload()
-        time.sleep(1)
+        self.wait(1)
         logger.info("Disposing tip")
         # move pipette over tips deposit
         self.execute_routine_echem("under_pipette_disposal.json")
         self.execute_routine_pipette_robot("above_tips_deposit.json")
         # eject tip
         self.pipette_bot.pipette_eject_tip()
-        time.sleep(2)
+        self.wait(2)
         # move vial to zero
         self.execute_routine_pipette_robot("zero.json")
         self.execute_routine_echem("zero.json")
         # move carousel to pos 0
         logger.info(f"Moving top carousel to position {carousel_slot}.")
         self.top_carousel.move_absolute(str(carousel_slot))
-        time.sleep(10)
+        self.wait(10)
         # prick vial from top carousel
         logger.info("Picking uncapped vial from carousel.")
         self.execute_routine_arm("pick_vial_from_top_carousel.json")
@@ -1721,11 +1725,11 @@ class Station:
         # Capping
         logger.info("Capping")
         self.capper.hold_vial()
-        time.sleep(2)
+        self.wait(2)
         self.capper.cap()
-        time.sleep(3)
+        self.wait(3)
         self.capper.release_vial()
-        time.sleep(1)
+        self.wait(1)
         # pcik vial from capper
         logger.info("picking vial from capper")
         self.execute_routine_arm("pick_vial_from_capper.json")
@@ -1752,9 +1756,9 @@ class Station:
                 self.execute_routine_echem("wetting_disc.json")
                 # wetting for 3 secs
                 self.echem.polisher_dropper_on()
-                time.sleep(11)
+                self.wait(11)
                 self.echem.polisher_dropper_off()
-                time.sleep(0.1)
+                self.wait(0.1)
                 self.polish_electrode(electrode_id=2, passes=10)
                 # washing and drying routine again
                 self.home_echem()
@@ -1765,9 +1769,9 @@ class Station:
                 self.execute_routine_echem("ph_measurement.json")
                 logger.info("Drying electrodes")
                 self.echem.dryer_on()
-                time.sleep(10)
+                self.wait(10)
                 self.echem.dryer_off()
-                time.sleep(0.1)
+                self.wait(0.1)
                 self.execute_routine_echem("idle.json")
                 self.home_echem()
                 self.home_echem()

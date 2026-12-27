@@ -7,10 +7,10 @@ import logging
 import os
 from pathlib import Path
 import shutil
-import time
 
 from CVLabWorkflows import storage
-from cvlab_ai.proposals import REPORT_MODELS
+from cvlab_ai.measurement import measurement_options
+from cvlab_ai.proposals import REPORT_MODELS, report_model
 
 logger = logging.getLogger(__name__)
 CURRENT_RANGES = {
@@ -21,14 +21,8 @@ CURRENT_RANGES = {
     "MICROAMPS200": 4,
     "MICROAMPS20": 5,
 }
-MEASUREMENTS = (
-    "cv_raw",
-    "cv_blank_raw",
-    "ph_measurements",
-    "ph_blank_measurements",
-    "dispensed_masses",
-    "dispensed_masses_blank",
-)
+SAMPLE_FILES = ("cv_raw", "ph_measurements", "dispensed_masses")
+BLANK_FILES = ("cv_blank_raw", "ph_blank_measurements", "dispensed_masses_blank")
 
 
 def run_paths(root):
@@ -53,6 +47,7 @@ def save_data(paths, key, value):
 
 def settings(experiment):
     """Resolve the fixed cartridge and channel assignments before moving anything."""
+    plan = measurement_options(experiment)["measurement_plan"]
     mode = experiment["experiment_mode"]
     if mode not in ("analyte_in_electrolyte", "analyte_on_working_electrode"):
         raise ValueError(f"Unsupported experiment mode: {mode}")
@@ -62,7 +57,7 @@ def settings(experiment):
     }
     liquids = {v["channel"]: [v["name"], v["volume_ml"], "solvent"] for v in recipe["liquids"]}
     required = {1: "salt"}
-    if mode == "analyte_in_electrolyte":
+    if plan != "blank_only" and mode == "analyte_in_electrolyte":
         required[2] = "analyte"
     for position, role in required.items():
         if position not in solids or solids[position][2] != role:
@@ -75,7 +70,7 @@ def settings(experiment):
         start_potential=cv["start_potential_v"],
         potential_vertex=cv["potential_vertex_v"],
         scan_rate=cv["scan_rate_mv_s"],
-        cycles=cv["cycles"],
+        cycles=5 if plan == "blank_only" else cv["cycles"],
         increment=cv["increment_v"],
         show_plot=True,
     )
@@ -114,14 +109,22 @@ def perform_experiment(station, experiment, paths, simulation, parameters):
     slot = 2
     coating = experiment["experiment_mode"] == "analyte_on_working_electrode"
     salt = {"salt": {"sample_id": solids[1], "cartridge_pos": 1}}
-    blank_weights = station.prepare_blank(
-        solids=solids, liquids=liquids, experiment=salt, carousel_slot=1, only_electrolyte=True
-    )
-    blank = station.analise_blank(
-        echem_slot=slot, cv_file_name=paths["imgs"] / "CV_blank.png", cv_params=cv
-    )
-    blank_curve, blank_ph = unpack_measurements(blank, 5, simulation)
-    return_rack(station, slot)
+    plan = measurement_options(experiment)["measurement_plan"]
+    if plan != "experiment_only":
+        blank_weights = station.prepare_blank(
+            solids={1: solids[1]}, liquids=liquids, experiment=salt, carousel_slot=1, only_electrolyte=True
+        )
+        blank = station.analise_blank(
+            echem_slot=slot, cv_file_name=paths["imgs"] / "CV_blank.png", cv_params=cv
+        )
+        blank_curve, blank_ph = unpack_measurements(blank, 5, simulation)
+        save_data(paths, "cv_blank_raw", blank_curve)
+        save_data(paths, "ph_blank_measurements", blank_ph)
+        save_data(paths, "dispensed_masses_blank", {"salt": blank_weights[0]["outcomes"][1]})
+        return_rack(station, slot)
+
+        if plan == "blank_only":
+            return
 
     options = {}
     if coating:
@@ -133,7 +136,7 @@ def perform_experiment(station, experiment, paths, simulation, parameters):
         save_data(paths, "dispensed_masses", masses)
         input("Check electrode clearance before positioning. Press Enter to continue: ")
         station.echem.raise_electrodes()
-        time.sleep(2)
+        station.wait(2)
         input("Check electrode position. Press Enter to continue: ")
         options = dict(experiment_type=experiment["experiment_mode"], purging_during_cv=True)
     else:
@@ -157,13 +160,10 @@ def perform_experiment(station, experiment, paths, simulation, parameters):
     if coating:
         station.polish(paths["imgs"])
     save_data(paths, "cv_raw", curve)
-    save_data(paths, "cv_blank_raw", blank_curve)
     save_data(paths, "ph_measurements", ph)
-    save_data(paths, "ph_blank_measurements", blank_ph)
     if not coating:
         masses = {"salt": weights[0]["outcomes"][1], "analyte": weights[1]["outcomes"][1]}
         save_data(paths, "dispensed_masses", masses)
-    save_data(paths, "dispensed_masses_blank", {"salt": blank_weights[0]["outcomes"][1]})
     if not coating:
         station.polish(paths["imgs"])
 
@@ -171,12 +171,30 @@ def perform_experiment(station, experiment, paths, simulation, parameters):
 def render_report(experiment, paths, template, model, number, regenerate):
     from CVLabWorkflowsCore.workflow_helpers import generate_report
 
-    data = {key: load_json(paths["data"] / f"{key}.json") for key in MEASUREMENTS}
-    names = ["electrode_before", "electrode_after", "CV"]
-    if regenerate:
-        names.extend(["electrode_after_polishing", "CV_blank"])
+    plan = measurement_options(experiment)["measurement_plan"]
+    files, names = [], []
+    if plan != "blank_only":
+        files.extend(SAMPLE_FILES)
+        names.extend(["electrode_before", "electrode_after", "CV"])
+        if regenerate:
+            names.append("electrode_after_polishing")
+    else:
+        recipe = experiment["recipe"]
+        experiment = {
+            **experiment,
+            "recipe": {
+                **recipe,
+                "solids": [s for s in recipe["solids"] if s["cartridge_position"] == 1],
+                "electrode_deposition": {"enabled": False},
+            },
+            "cv_parameters": {**experiment["cv_parameters"], "cycles": 5},
+        }
+    if plan != "experiment_only":
+        files.extend(BLANK_FILES)
+        names.append("CV_blank")
+    data = {key: load_json(paths["data"] / f"{key}.json") for key in files}
     data["images"] = {name: paths["imgs"] / f"{name}.png" for name in names}
-    data["is_simulated"] = data["cv_raw"].get("is_simulated")
+    data["is_simulated"] = data[files[0]].get("is_simulated")
     generate_report(experiment, data, paths, model, template, number)
 
 
@@ -195,7 +213,7 @@ def parse_args(argv):
     ]:
         command = sub.add_parser(action, help=description)
         command.add_argument("recipe", type=Path, help="Recipe path or saved JSON filename")
-        command.add_argument("--model", choices=REPORT_MODELS, default="terra")
+        command.add_argument("--model", choices=REPORT_MODELS, help="Override the saved report model")
         command.add_argument("--report-number", type=int, help="Report suffix (otherwise prompted)")
     sub.add_parser("polish", help="Home the station and prompt for electrode polishing")
     args = parser.parse_args(argv)
@@ -219,6 +237,7 @@ def execute(args):
             source = storage.recipes(backend).get(str(source), source)
         source = source.resolve(strict=True)
         experiment = load_json(source)
+        model = args.model or report_model(experiment)
         if not template.is_file():
             raise FileNotFoundError(template)
         if args.action == "run":
@@ -240,8 +259,10 @@ def execute(args):
     try:
         logger.info("%s: %s", args.action, root)
         if args.action == "report":
-            render_report(experiment, paths, template, args.model, args.report_number, True)
+            render_report(experiment, paths, template, model, args.report_number, True)
             return
+        if args.action == "run":
+            logger.info("Review installed electrodes and plan: %s", measurement_options(experiment))
         if (
             not simulation
             and input("Physical hardware selected. Type RUN to proceed: ").strip() != "RUN"
@@ -262,9 +283,17 @@ def execute(args):
         if source != destination:
             shutil.copy2(source, destination)
         perform_experiment(station, experiment, paths, simulation, parameters)
-        render_report(experiment, paths, template, args.model, args.report_number, False)
-        return_rack(station, 2)
+        render_report(experiment, paths, template, model, args.report_number, False)
+        if experiment.get("measurement_plan") != "blank_only":
+            return_rack(station, 2)
         logger.info("Workflow complete")
+        # Flask gives each subprocess a separate receipt, even for repeated recipes.
+        receipt = os.getenv("CVLAB_RUN_RECEIPT")
+        if receipt and (paths["data"] / "report_raw_data.json").is_file():
+            try:
+                Path(receipt).write_text(root.name, encoding="utf-8")
+            except OSError:
+                logger.warning("Could not return run name to Flask", exc_info=True)
     except Exception:
         logger.exception("Workflow failed")
         raise

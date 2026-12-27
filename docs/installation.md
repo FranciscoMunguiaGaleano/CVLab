@@ -29,6 +29,10 @@ node --version
 npm --version
 ```
 
+### Optional PDF attachments on Linux
+
+On the Flask machine, run `command -v pdftotext prlimit`. If either command is missing on Ubuntu, install the system tools with `sudo apt install poppler-utils util-linux`. These tools are independent of Conda. Text and CSV attachments work without them. See [reference material](experiments.md#attach-reference-material).
+
 ## 1. Terminal A · simulated instruments
 
 ```bash
@@ -37,6 +41,8 @@ python CVLabDummyServers/servers/dummy_servers.py
 ```
 
 The backend requirements install CVLabCore, CVLabAIScientist and the root workflow distribution in editable mode. The root pyproject.toml installs both CVLabWorkflows and CVLabWorkflowsCore. **Upgrading an existing checkout?** Rerun the backend install command above and restart Flask. Check `cvlab-workflow --help` in the activated environment. The launcher starts 17 services. Check its terminal for failed imports or occupied ports. If a port is already in use, identify the listener before sending requests.
+
+Simulation skips fixed delays for operations such as homing, mixing and dispensing. Restart the dummy services and Flask after updating. If a workflow pauses, check the backend terminal for operator prompts. For the original timings, set `export CVLAB_SIMULATION_REALTIME=1` in each Python terminal before launching. This does not select simulated devices. Keep `CVLAB_SIMULATION=1` on Flask and workflow commands.
 
 ## 2. Terminal B · device checks and backend
 
@@ -87,6 +93,10 @@ With `npm run sim` the browser calls Flask at `http://127.0.0.1:8080` on the sam
 2. Select **Potenciostats → P1 → Cyclic Voltammetry**. Set **Cycles** to **2** and leave the other simulator defaults unchanged.
 3. Choose **Start**. Expect a **p1_CV.csv** download and a curve in **Result Plot**. This single scan does not create a workflow PDF.
 4. For a complete sample and blank run, continue to the [operator guide](experiments.md).
+
+### Check connections
+
+While the station is idle, open **Devices → Check all devices**. With all local simulators running, expect **17 of 17 reachable**. Flask uses the active profile and opens a short TCP connection to each configured service. The check sends no device commands. It tests service reachability only. A shared gateway may answer even if an attached instrument is offline. Check the timestamp and profile and repeat after any configuration change. **Check again** on the top banner only checks Flask and its profile.
 
 When finished, stop the UI, backend and dummy launcher with Ctrl+C in their respective terminals.
 

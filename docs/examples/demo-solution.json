@@ -1,5 +1,7 @@
 {
   "metadata": {"experiment_name": "demo-solution", "experimenter": "Simulation"},
+  "measurement_plan": "blank_and_experiment",
+  "manual_electrodes": false,
   "experiment_mode": "analyte_in_electrolyte",
   "num_samples": 1,
   "parallel_echem_slots": 1,

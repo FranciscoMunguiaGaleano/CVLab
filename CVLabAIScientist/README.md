@@ -33,6 +33,14 @@ if errors:
 
 Run `python -m unittest discover -s CVLabAIScientist/tests` for offline tests.
 
+## Document context
+
+`propose_experiment` accepts optional `reference_text` and `history`. Follow-up requests include recent chat turns and the latest proposed recipe for revision. Previous attachments must be selected again to resend their contents. The chat UI previews extracted PDF or text data before sending it. The proposal request includes that material in a separate user message followed by the operator's request. Review generated parameters and units before saving or executing any proposal.
+
 ## Software licence
 
 The original CVLab software in this repository is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). This grant excludes manuscript text and figures, photographs, experimental data and third-party materials. Third-party components retain their own terms.
+
+### Measurement settings
+
+The query accepts an optional `options` object with the [measurement and electrode fields](../docs/experiments.md#measurements-and-electrodes). The backend validates these settings before requesting a proposal and reapplies them to the returned JSON. With `manual_electrodes` off, electrode selection stays with the proposal. A new measurement plan can be selected on each follow-up.

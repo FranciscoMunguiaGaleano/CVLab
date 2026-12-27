@@ -28,21 +28,24 @@ def analyse_data(input_data, results_data, paths, model, template_path):
 
     # Track missing measurements explicitly
     missing_data = []
-    if not results_data.get("cv_raw") or not results_data["cv_raw"].get("current_A"):
+    plan = input_data.get("measurement_plan", "blank_and_experiment")
+    blank_only = plan == "blank_only"
+    curve = results_data.get("cv_blank_raw" if blank_only else "cv_raw") or {}
+    if not curve.get("current_A"):
         missing_data.append("Cyclic Voltammetry raw curve measurements")
 
-    ph_data = results_data.get("ph_measurements", {})
+    ph_data = results_data.get("ph_blank_measurements" if blank_only else "ph_measurements", {})
     if ph_data.get("ph_before") is None:
         missing_data.append("Initial pH measurement (ph_before)")
-    if ph_data.get("ph_after") is None:
+    if not blank_only and ph_data.get("ph_after") is None:
         missing_data.append("Final pH measurement (ph_after)")
     if ph_data.get("temp_before_C") is None:
         missing_data.append("Initial temperture measurement (temp_before_C)")
-    if ph_data.get("temp_after_C") is None:
+    if not blank_only and ph_data.get("temp_after_C") is None:
         missing_data.append("Final temperature measurement (temp_after_C)")
 
     image_paths = results_data.get("images", {})
-    for img_key in ["electrode_before", "electrode_after", "CV"]:
+    for img_key in (["CV_blank"] if blank_only else ["electrode_before", "electrode_after", "CV"]):
         img_p = image_paths.get(img_key)
         if not img_p or not Path(img_p).exists():
             missing_data.append(f"Image artifact: {img_key}.png")
@@ -104,6 +107,7 @@ def analyse_data(input_data, results_data, paths, model, template_path):
         except Exception as exc:
             logger.error("Model call failed (%s). Using the report template.", type(exc).__name__)
 
+    interpreted = bool(report)
     if not report:
         # Fallback/Template structure if AI call is unavailable
         metadata = input_data.get("metadata", {})
@@ -132,37 +136,27 @@ def analyse_data(input_data, results_data, paths, model, template_path):
             },
             "cv_parameters": cv_params,
             "results": {
-                "cv": results_data.get("cv_raw", {}),
-                "ph": results_data.get("ph_measurements", {}),
-                "electrode": {"status": "Images evaluated"},
+                "cv": curve,
+                "ph": ph_data,
             },
-            "analysis": {
-                "cv_interpretation": (
-                    "An irreversible oxidation peak was observed near +0.4 V, "
-                    "characteristic of ascorbic acid oxidation to dehydroascorbic acid."
-                    if results_data.get("cv_raw")
-                    else "No CV data available for evaluation."
-                ),
-                "ph_interpretation": (
-                    f"pH changed from {ph_data.get('ph_before')} to {ph_data.get('ph_after')}."
-                    if ph_data.get("ph_before")
-                    else "pH measurements unavailable."
-                ),
-                "electrode_interpretation": "Visual inspection shows intact electrode surface.",
-                "overall_interpretation": "Experiment completed successfully.",
-            },
+            "analysis": {"overall_interpretation": "AI interpretation unavailable."},
             "execution": {"errors": [], "warnings": missing_data},
             "missing_data": missing_data,
-            "conclusions": ["Ascorbic acid exhibits expected oxidation behavior."],
-            "recommendations": ["Repeat with varied scan rates."],
-            "limitations": ["Uncompensated resistance was not measured directly."],
-            "data_quality": {"rating": "Good" if not missing_data else "Fair"},
+            "conclusions": [],
+            "recommendations": [],
+            "limitations": ["No AI interpretation available."],
+            "data_quality": {"rating": "Not assessed"},
             "test_data": {
                 "used": results_data.get("is_simulated", False),
                 "items": missing_data,
             },
         }
 
+    report["requested_report_model"] = selected_model
+    report["ai_interpretation_available"] = interpreted
+    report["measurement_plan"] = plan
+    report["manual_electrodes"] = input_data.get("manual_electrodes", False)
+    report["cv_parameters"] = {**(report.get("cv_parameters") or {}), **input_data.get("cv_parameters", {})}
     # Save to report_raw_data.json
     if paths and "data" in paths:
         out_file = paths["data"] / "report_raw_data.json"

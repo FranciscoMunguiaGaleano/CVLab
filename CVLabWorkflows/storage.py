@@ -56,3 +56,41 @@ def new_run(stem):
             return path
         except FileExistsError:
             continue
+
+
+def chats():
+    """Only expose chat snapshots created by this application."""
+    folder = home() / "chats"
+    return {
+        path.stem: path for path in sorted(folder.glob("*.json"), reverse=True)
+        if path.is_file() and path.resolve() == path and path.stem.startswith("chat-")
+    }
+
+
+def save_chat(messages):
+    from datetime import datetime, timezone
+    from uuid import uuid4
+
+    folder = home() / "chats"
+    folder.mkdir(parents=True, exist_ok=True)
+    if folder.resolve() != folder:
+        raise ValueError("Invalid chat directory")
+    now = datetime.now(timezone.utc)
+    name = f"chat-{now:%Y%m%d-%H%M%S}-{uuid4().hex}"
+    with (folder / (name + ".json")).open("x", encoding="utf-8") as output:
+        json.dump({"saved_at": now.isoformat(), "messages": messages}, output,
+                  ensure_ascii=False, indent=2)
+    return name
+
+
+def run_reports():
+    """Index only report JSON in current and archived workflow data folders."""
+    results = home() / "results"
+    paths = list(results.glob("*/data/report_raw_data.json"))
+    paths.extend((results / "archive").rglob("results/data/report_raw_data.json"))
+    reports = {}
+    for path in paths:
+        if path.is_file() and path.resolve() == path and path.stat().st_size:
+            name = path.parent.parent.relative_to(results).as_posix()
+            reports[name] = path
+    return reports

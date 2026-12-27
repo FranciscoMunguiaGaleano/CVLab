@@ -75,35 +75,15 @@ def generate_cv_last_cycle(
     cv_blank_data,
     output_path,
 ):
-    # Extract last cycle from both datasets
-    potential, current, cycle = get_last_cv_cycle(cv_data)
-    potential_blank, current_blank, cycle_blank = get_last_cv_cycle(cv_blank_data)
-
-    # Blue colour palette
-    sample_colour = plt.cm.Blues(0.80)
-    blank_colour = plt.cm.Blues(0.45)
-    # Create figure
-    fig, ax = plt.subplots(
-        figsize=(9, 6),
-    )
-
-    # Sample CV
-    ax.plot(
-        potential,
-        current,
-        color=sample_colour,
-        linewidth=2,
-        label=f"Sample - Cycle {cycle}",
-    )
-    # Blank CV
-    ax.plot(
-        potential_blank,
-        current_blank,
-        color=blank_colour,
-        linewidth=2,
-        linestyle="--",
-        label=f"Blank - Cycle {cycle_blank}",
-    )
+    fig, ax = plt.subplots(figsize=(9, 6))
+    for data, label, shade, style in (
+        (cv_data, "Sample", 0.80, "-"),
+        (cv_blank_data, "Blank", 0.45, "--"),
+    ):
+        if data:
+            potential, current, cycle = get_last_cv_cycle(data)
+            ax.plot(potential, current, color=plt.cm.Blues(shade), linewidth=2,
+                    linestyle=style, label=f"{label} - Cycle {cycle}")
 
     # Labels and formatting
     ax.set_xlabel(
@@ -173,17 +153,15 @@ def report_from_json(
 
 
 def generate_report(input_data, results_data, paths, model, template_path, report_number=None):
-    """Export the two curves, request interpretation and render the numbered PDF."""
-    # generate CV_last_cycle.png
+    """Export collected curves, request interpretation and render the numbered PDF."""
     generate_cv_last_cycle(
-        results_data["cv_raw"],
-        results_data["cv_blank_raw"],
+        results_data.get("cv_raw"),
+        results_data.get("cv_blank_raw"),
         paths["imgs"] / "CV_last_cycle.png",
     )
-    # generate paths["data"] / "cv_raw.csv"
-    export_cv_csv(results_data["cv_raw"], paths["data"] / "cv_raw.csv")
-    # generate path["data"] / "cv_blank_raw.csv"
-    export_cv_csv(results_data["cv_blank_raw"], paths["data"] / "cv_blank_raw.csv")
+    for key in ("cv_raw", "cv_blank_raw"):
+        if key in results_data:
+            export_cv_csv(results_data[key], paths["data"] / f"{key}.csv")
     results_data["images"]["cv_last_cycle"] = paths["imgs"] / "CV_last_cycle.png"
 
     input_data = input_data or {}
@@ -273,7 +251,8 @@ def json_to_pdf(
     cv_analysis = analysis.get("cv_analysis", {}) or {}
     peak_analysis = cv_analysis.get("peak_analysis", {}) or {}
 
-    result_masses = results_data.get("dispensed_masses", {}) or {}
+    plan = input_data.get("measurement_plan", "blank_and_experiment")
+    result_masses = results_data.get("dispensed_masses") or results_data.get("dispensed_masses_blank") or {}
 
     # ------------------------------------------------------------
     # SIMPLE HELPERS
@@ -493,6 +472,10 @@ def json_to_pdf(
         setup.get("working_electrode"),
     )
 
+    diameter = input_params.get("working_electrode_diameter_mm")
+    if diameter:
+        working_electrode = f"{working_electrode} ({diameter} mm)"
+
     counter_electrode = value(
         input_params.get("counter_electrode"),
         input_params.get("counter_electrode_type"),
@@ -641,6 +624,7 @@ def json_to_pdf(
 
     setup_rows = [
         ["Parameter", "Value"],
+        ["Measurement plan", plan.replace("_", " ").capitalize()],
         ["Working electrode", text(working_electrode)],
         ["Reference electrode", text(reference_electrode)],
         ["Counter electrode", text(counter_electrode)],
@@ -1130,12 +1114,13 @@ def json_to_pdf(
         ],
     ]
 
-    story.append(
-        make_table(
-            ph_rows,
-            [250, 250],
+    if ph_data:
+        story.append(
+            make_table(
+                ph_rows,
+                [250, 250],
+            )
         )
-    )
 
     ph_rows = [
         [
@@ -1155,12 +1140,13 @@ def json_to_pdf(
         ],
     ]
 
-    story.append(
-        make_table(
-            ph_rows,
-            [250, 250],
+    if ph_data_blank:
+        story.append(
+            make_table(
+                ph_rows,
+                [250, 250],
+            )
         )
-    )
 
     add_text(
         "pH interpretation",
@@ -1175,7 +1161,8 @@ def json_to_pdf(
         ##TODO
         from .automated_analysis import run_analysis
 
-        automated_analysis_results = run_analysis(paths["data"] / "cv_raw.json", paths["imgs"])
+        curve_file = "cv_blank_raw.json" if plan == "blank_only" else "cv_raw.json"
+        automated_analysis_results = run_analysis(paths["data"] / curve_file, paths["imgs"])
         #
         story.append(PageBreak())
         add_section("4.4 Automated Analysis")
@@ -1324,74 +1311,75 @@ def json_to_pdf(
     # ------------------------------------------------------------
     # 7. ELECTRODE IMAGES
     # ------------------------------------------------------------
-    story.append(PageBreak())
-    add_section("7. Electrode Images")
+    if plan != "blank_only":
+        story.append(PageBreak())
+        add_section("7. Electrode Images")
 
-    before_image = image_paths.get("electrode_before")
-    after_image = image_paths.get("electrode_after")
-    after_polishing = image_paths.get("electrode_after_polishing")
+        before_image = image_paths.get("electrode_before")
+        after_image = image_paths.get("electrode_after")
+        after_polishing = image_paths.get("electrode_after_polishing")
 
-    # First row: before and after CV
-    image_rows = [
-        [
-            "Electrode before CV",
-            "Electrode after CV",
+        # First row: before and after CV
+        image_rows = [
+            [
+                "Electrode before CV",
+                "Electrode after CV",
+            ]
         ]
-    ]
 
-    before_cell = "Image not available."
-    after_cell = "Image not available."
-    polishing_cell = "Image not available."
+        before_cell = "Image not available."
+        after_cell = "Image not available."
+        polishing_cell = "Image not available."
 
-    if before_image and Path(before_image).exists():
-        before_cell = Image(
-            str(before_image),
-            width=220,
-            height=160,
+        if before_image and Path(before_image).exists():
+            before_cell = Image(
+                str(before_image),
+                width=220,
+                height=160,
+            )
+
+        if after_image and Path(after_image).exists():
+            after_cell = Image(
+                str(after_image),
+                width=220,
+                height=160,
+            )
+
+        if after_polishing and Path(after_polishing).exists():
+            polishing_cell = Image(
+                str(after_polishing),
+                width=220,
+                height=160,
+            )
+
+        image_rows.append(
+            [
+                before_cell,
+                after_cell,
+            ]
         )
 
-    if after_image and Path(after_image).exists():
-        after_cell = Image(
-            str(after_image),
-            width=220,
-            height=160,
+        # Second row: after polishing (centred)
+        image_rows.append(["Electrode after polishing"])
+
+        image_rows.append(
+            [
+                polishing_cell,
+            ]
         )
 
-    if after_polishing and Path(after_polishing).exists():
-        polishing_cell = Image(
-            str(after_polishing),
-            width=220,
-            height=160,
+        story.append(
+            make_table(
+                image_rows,
+                [250, 250],
+            )
         )
 
-    image_rows.append(
-        [
-            before_cell,
-            after_cell,
-        ]
-    )
-
-    # Second row: after polishing (centred)
-    image_rows.append(["Electrode after polishing"])
-
-    image_rows.append(
-        [
-            polishing_cell,
-        ]
-    )
-
-    story.append(
-        make_table(
-            image_rows,
-            [250, 250],
+        add_text(
+            "Electrode interpretation",
+            analysis.get("electrode_interpretation"),
         )
-    )
-
-    add_text(
-        "Electrode interpretation",
-        analysis.get("electrode_interpretation"),
-    )
-    # ------------------------------------------------------------
+        # ------------------------------------------------------------
     # 11. SAFETY
     # ------------------------------------------------------------
 

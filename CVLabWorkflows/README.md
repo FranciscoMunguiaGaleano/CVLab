@@ -16,22 +16,28 @@ The module form is `python -m CVLabWorkflows.workflow_executer`. Put the optiona
 
 | Command | Purpose |
 | --- | --- |
-| `run FILE` | Measure a blank and a sample, save data, generate the report and return the rack. |
-| `report FILE` | Use a run's existing input copy and six measurement JSON files to regenerate the report without initializing hardware. |
+| `run FILE` | Measure the requested blank, sample or both, save data, generate the report and return the rack. |
+| `report FILE` | Use a run's existing input copy and three measurement JSON files per requested stage to regenerate the report without initializing hardware. |
 | `polish` | Home the electrochemistry station and prompt for electrode polishing. |
 
-Run and report accept `--model` (mini, luna, terra or astra) and `--report-number` (positive integer). The default model is terra. If omitted, the report number is requested at rendering time. Report regeneration can overwrite derived artifacts. Keep a separate copy when comparing analyses.
+Run and report accept `--model` and `--report-number` (positive integer). The command-line model overrides the saved `report_model` in the recipe. Older recipes default to `terra`. See `cvlab-workflow report --help` for model keys. If omitted, the report number is requested at rendering time. Report regeneration can overwrite derived artifacts. Keep a separate copy when comparing analyses.
 
-**Simulation is opt-in.** Set CVLAB_SIMULATION=1 on every simulated run or polish command. Physical execution asks for RUN before device initialization. Other operator prompts remain in the procedure. A noninteractive job cannot answer them. See the [operator guide](../docs/experiments.md) for recipe constraints and report locations.
+**Simulation is opt-in.** Set CVLAB_SIMULATION=1 on every simulated run or polish command. Simulation skips fixed waits unless `CVLAB_SIMULATION_REALTIME=1` is set in the runner and dummy server environments. Physical execution asks for RUN before device initialization. Other operator prompts remain in the procedure. A noninteractive job cannot answer them. See the [operator guide](../docs/experiments.md) for recipe constraints and report locations.
 
 ## Saved workflows
 
 With the editable installation, **rEasype → Save** creates a local JSON file in `CVLabWorkflows/recipes/`. Select it in **Workflows** to review, edit or run. The CLI also accepts a JSON file anywhere on disk. Each run gets a new folder in `CVLabWorkflows/results/`. Repeat names receive numeric suffixes. Each experiment stores its recipe in `input/`, logs in `logs/`, measurements and PDFs in `data/` and images in `imgs/`.
 
-Both folders are ignored by Git. Back them up separately. To use another writable location, set `CVLAB_WORKFLOWS_DIR` to the same absolute directory for Flask and the CLI. To migrate an older checkout, move saved recipe JSON files into `recipes/` and the previous backend results tree into `results/archive/`. Preserve the archive layout so the PDF browser can find earlier reports. For report regeneration, pass the exact JSON under the desired run's `input/` directory.
+AI Scientist also saves chat snapshots and their attached proposals under `chats/` when the operator selects **Save chat**. A separate rEasype save adds a reviewed proposal to the recipe library. All three folders are ignored by Git. Back them up separately. To use another writable location, set `CVLAB_WORKFLOWS_DIR` to the same absolute directory for Flask and the CLI. To migrate an older checkout, move saved recipe JSON files into `recipes/` and the previous backend results tree into `results/archive/`. Preserve the archive layout so the PDF browser can find earlier reports. For report regeneration, pass the exact JSON under the desired run's `input/` directory.
+
+## Iteration
+
+After a supervised run completes with a report, the web launcher receives the unique run name via a temporary receipt. **Iterate** opens that run’s `report_raw_data.json` in AI Scientist. **Attach experiment** also supports earlier reports including the legacy archive layout. Neither action starts another run.
 
 ## Running from rEasype or Workflows
 
 **Run Experiment** sends the current JSON to the Flask backend. The backend validates the definition and saves it before invoking the runner as a Python module. It waits for the subprocess to exit. Respond to prompts in the backend terminal. The Flask process must use the same environment as the installed packages.
 
 The CLI logs to the terminal and to `results/<run>/logs/workflow.log`. Run the offline checks from the parent workspace with `python -m unittest discover -s tests`.
+
+See [Measurements and electrodes](../docs/experiments.md#measurements-and-electrodes) for plan values, legacy defaults and manual electrode JSON.
