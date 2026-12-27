@@ -17,12 +17,12 @@ logging.basicConfig(
     format='[%(levelname)s][%(name)s] %(message)s'
 )
 
-logger = logging.getLogger("TestAllDevices")
+logger = logging.getLogger(__name__)
 
 
 # ------------------------ Paths ------------------------
 CWD_PATH = os.getcwd()
-print(CWD_PATH)
+logger.info('CWD_PATH: %s', CWD_PATH)
 
 CONF_PATH =  CWD_PATH +'/data/conf/conf_dummy.json'
 ROUTINES_PATH = CWD_PATH + '/data/routines/'
@@ -126,20 +126,20 @@ def init_devices(config):
 
 # ------------------------ Device Test Functions ------------------------
 def test_ph_meter(ph_meter):
-    print("<---- Testing pH Meter ---->")
-    print(ph_meter.read_status())
+    logger.info("Testing pH Meter")
+    logger.info('%s', ph_meter.read_status())
     ph_meter.read_ph()
     time.sleep(0.3)
 
 def test_carousels(top_carousel, bottom_carousel):
-    print("<---- Testing Top Carousel ---->")
+    logger.info("Testing Top Carousel")
     top_carousel.home(); time.sleep(0.5)
     top_carousel.move_absolute(4); time.sleep(0.5)
     top_carousel.move_absolute(8); time.sleep(0.5)
     top_carousel.move_absolute(18); time.sleep(0.5)
     top_carousel.move_incremental(); time.sleep(0.5)
 
-    print("<---- Testing Bottom Carousel ---->")
+    logger.info("Testing Bottom Carousel")
     bottom_carousel.home(); time.sleep(0.5)
     bottom_carousel.move_absolute(2); time.sleep(0.5)
     bottom_carousel.turn_pumps_on(); time.sleep(0.5)
@@ -148,7 +148,7 @@ def test_carousels(top_carousel, bottom_carousel):
     bottom_carousel.turn_purger_off(); time.sleep(0.5)
 
 def test_liquid_dispenser(liquids_dispenser):
-    print("<---- Testing Liquid Dispenser ---->")
+    logger.info("Testing Liquid Dispenser")
     liquids_dispenser.piston_to_dispense_position(); time.sleep(0.3)
     liquids_dispenser.piston_to_home_position(); time.sleep(0.3)
     liquids_dispenser.status(); time.sleep(0.3)
@@ -158,7 +158,7 @@ def test_liquid_dispenser(liquids_dispenser):
     liquids_dispenser.set_waste_port(liquid); time.sleep(0.3)
 
 def test_solid_dispenser(solids_dispenser):
-    print("<---- Testing Solid Dispenser ---->")
+    logger.info("Testing Solid Dispenser")
     solids_dispenser.set_cartridge_tower_position(1); time.sleep(0.3)
     solids_dispenser.set_cartridge_tower_position(2); time.sleep(0.3)
     solids_dispenser.status(); time.sleep(0.3)
@@ -174,7 +174,7 @@ def test_solid_dispenser(solids_dispenser):
     solids_dispenser.dispense(sample); time.sleep(0.3)
 
 def test_mixer(mixer):
-    print("<---- Testing Mixer ---->")
+    logger.info("Testing Mixer")
     mixer.raise_lift(); time.sleep(0.5)
     mixer.lower_lift(); time.sleep(0.5)
     mixer.turn_ultrasound_bath_on(); time.sleep(0.5)
@@ -182,7 +182,7 @@ def test_mixer(mixer):
     mixer.raise_lift(); time.sleep(0.5)
 
 def test_arm(arm):
-    print("<---- Testing Arm ---->")
+    logger.info("Testing Arm")
     arm.close_gripper(); time.sleep(0.3)
     arm.open_gripper(); time.sleep(0.3)
     arm.send_gcode('G1 X10'); time.sleep(0.3)
@@ -196,7 +196,7 @@ def test_arm(arm):
     arm.wait_until_idle(); time.sleep(0.3)
 
 def test_echem(echem):
-    print("<---- Testing Echem ---->")
+    logger.info("Testing Echem")
     echem.send_gcode('G1 X10'); time.sleep(0.3)
     echem.unlock(); time.sleep(0.3)
     echem.home(); time.sleep(0.3)
@@ -218,7 +218,7 @@ def test_echem(echem):
     echem.polisher_set_speed('slow'); time.sleep(0.3)
 
 def test_capper(capper):
-    print("<---- Testing Capper ---->")
+    logger.info("Testing Capper")
     capper.hold_vial(); time.sleep(0.3)
     capper.uncap(); time.sleep(0.3)
     capper.cap(); time.sleep(0.3)
@@ -228,7 +228,7 @@ def test_capper(capper):
 def main():
     config = load_config(CONF_PATH)
     if not config:
-        print("Error loading configuration. Exiting.")
+        logger.error("Error loading configuration. Exiting.")
         return
 
     devices = init_devices(config)

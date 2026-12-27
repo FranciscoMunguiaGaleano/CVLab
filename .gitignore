@@ -45,3 +45,6 @@ experiments/
 
 # Synthetic documentation input only
 !docs/examples/demo-solution.json
+
+# Editable Python packages
+*.egg-info/

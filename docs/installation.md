@@ -1,6 +1,6 @@
 # First run with simulated instruments
 
-**Goal:** download a two-cycle cyclic voltammogram and display its plot. You need Git, Python with venv, Node.js and npm for the browser. The terminal-only check uses curl. No laboratory equipment, API key or saved recipe is required.
+**Goal:** download a two-cycle cyclic voltammogram and display its plot. You need Git, Python 3.9 or later with venv, Node.js and npm for the browser. The terminal-only check uses curl. No laboratory equipment, API key or saved recipe is required.
 
 Use a fresh development checkout on an isolated host. The development services can listen on all network interfaces. Keep each service running in its own terminal. All terminal instructions below start in the cloned **CVLab** directory.
 
@@ -22,7 +22,7 @@ python3 -m venv .venv
 python CVLabDummyServers/servers/dummy_servers.py
 ```
 
-The backend requirements install the adjacent CVLabCore package in editable mode. The launcher starts 17 services. Check its terminal for failed imports or occupied ports. If a port is already in use, identify the listener before sending requests.
+The backend requirements install CVLabCore, CVLabAIScientist and the root workflow distribution in editable mode. The root pyproject.toml installs both CVLabWorkflows and CVLabWorkflowsCore. **Upgrading an existing checkout?** Rerun the backend install command above and restart Flask. Check `cvlab-workflow --help` in the activated environment. The launcher starts 17 services. Check its terminal for failed imports or occupied ports. If a port is already in use, identify the listener before sending requests.
 
 ## 2. Terminal B · device checks and backend
 
@@ -79,6 +79,8 @@ From the workspace root with the Python environment active, run these without an
 . .venv/bin/activate
 (cd CVLabDummyServers && python -m unittest discover -s tests)
 (cd CVLabUIBackend && python -m unittest discover -s tests)
+python -m unittest discover -s CVLabWorkflows/tests
+python -m unittest discover -s CVLabAIScientist/tests
 ```
 
 ## Troubleshooting

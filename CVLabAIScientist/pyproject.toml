@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cvlab-ai-scientist"
+version = "0.1.0"
+description = "CVLab experiment proposals, validation and report interpretation"
+requires-python = ">=3.9"
+dependencies = ["openai>=1"]
+
+[tool.setuptools]
+packages = ["cvlab_ai"]

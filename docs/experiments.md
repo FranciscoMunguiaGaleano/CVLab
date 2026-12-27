@@ -9,11 +9,11 @@ Start with the [single-scan simulator check](installation.md). A workflow adds d
 | [Dissolve](images/PFD_1.jpg) · `analyte_in_electrolyte` | Add analyte to the solution | Solid cartridge 1 has role `salt`, cartridge 2 has role `analyte`, solvent uses channel 1. |
 | [Deposit](images/PFD_2.jpg) · `analyte_on_working_electrode` | Cast material onto the working electrode after the blank | Cartridge 1 has role `salt`, solvent uses channel 1. The casting routine takes material from the upper carousel. |
 
-Both branches currently set electrochemistry slot 2 and potentiostat ID 1 in the runner. The recipe editor accepts more combinations than these branches implement. Check the CV settings, roles, positions and channels even if the editor accepts the file.
+Both branches use electrochemistry slot 2 and send measurements to potentiostat endpoint 3. The blank uses five cycles. The sample uses the recipe cycle count. The recipe editor accepts more combinations than these branches implement. Check the CV settings, roles, positions and channels even if the editor accepts the file.
 
 ## 2. Prepare a definition
 
-**Without AI**, use the included [demo-solution.json](examples/demo-solution.json). It requests a blank and a dissolved sample with two cycles per scan. The material names and numbers are synthetic placeholders. Never use this file to operate physical equipment.
+**Without AI**, use the included [demo-solution.json](examples/demo-solution.json). It requests a five-cycle blank and a two-cycle dissolved sample. The material names and numbers are synthetic placeholders. Never use this file to operate physical equipment.
 
 The recipe records cartridge positions and masses in mg under `recipe.solids`, and channels and volumes in mL under `recipe.liquids`. Check that the liquid volumes add up to `final_volume_ml`. The `cv_parameters` object specifies the current range, starting and vertex potentials in V, scan rate in mV/s, cycle count and increment in V. The runner expects these fields even if the editor accepts a file without them.
 
@@ -28,17 +28,24 @@ From the CVLab root in a new terminal, run the bundled example as shown. For a s
 ```bash
 . .venv/bin/activate
 cd CVLabUIBackend/backend
-CVLAB_SIMULATION=1 python workflows/workflow_executer.py ../../docs/examples/demo-solution.json
+CVLAB_SIMULATION=1 cvlab-workflow run ../../docs/examples/demo-solution.json --report-number 1
 ```
 
-The runner checks the working directory first, then the saved experiments folder. It reads the file directly. The menu appears even with a filename.
+The command reads a file path first, then checks the saved experiments folder. The runner starts the selected action directly. Watch the terminal for repeat-scan, electrode positioning and polishing prompts. Simulated operations retain the instrument timing delays. Close displayed plots to continue if necessary.
 
-- **A** starts a run. Watch the terminal for decisions about repeat scans, electrode positioning, polishing and the report number. Close displayed plot windows to continue when prompted. Simulated operations still include long timing delays.
-- **B** homes the electrochemical station and enters the polishing routine.
-- **C** regenerates a report from saved measurements. Use the run's existing input copy, for example `results/demo-solution/input/demo-solution.json`. Choose a model and a new report number. Regeneration can update analysis artifacts.
-- **D** exits the menu.
+### Other commands
 
-The web **Run Experiment** button starts the same interactive script and can wait for input in the backend terminal. Use one launch method per run. Keep manual device controls idle while the runner owns the equipment.
+From the same backend directory, regenerate a report from the input copy and saved measurements. Choose a new positive report number to keep earlier PDFs. Regeneration rewrites derived CSV, plot and report JSON files. It uses the saved simulation flag and creates no instrument clients.
+
+```bash
+cvlab-workflow report results/demo-solution/input/demo-solution.json --model terra --report-number 2
+```
+
+For a simulated polishing session only, use `CVLAB_SIMULATION=1 cvlab-workflow polish`. It homes the station and asks whether to polish. Output goes under `results/polish-<timestamp>/`.
+
+> With the simulation flag unset, run and polish select physical equipment and require typing `RUN` in the terminal before device initialization. Do not run either command against an unverified machine.
+
+The **rEasype → Run Experiment** button posts the JSON currently in the editor to `/api/v1/aiscientist/run`. Flask validates and saves that definition, then launches `python -m CVLabWorkflows.workflow_executer run <saved-file>` in the backend working directory. It inherits the backend's device profile, waits for completion and can require terminal input. Use one launch method per run. Keep manual controls idle while the runner owns the equipment.
 
 ## 4. Review the output
 
@@ -51,5 +58,7 @@ From the backend directory, inspect `results/<filename-stem>/`.
 | results/imgs/ | Electrode photographs, voltammograms and available analysis plots |
 
 Choose **Echem → Experiment reports → Refresh**, select the matching filename and choose **Open PDF**. The rEasype **Get Report** action returns placeholder text. Verify the actual measurements and logs before interpreting a PDF. Synthetic curves and fallback text cannot establish experimental findings.
+
+Review `logs/workflow.log` for warnings and errors. The dummy potentiostat repeats the voltage at the turning point of a sweep. Numerical differentiation can then produce divide-by-zero warnings or invalid onset estimates. Use these synthetic reports to check data flow and layout only.
 
 The [planned Zenodo deposit](https://github.com/FranciscoMunguiaGaleano/CVLabUIBackend/blob/main/docs/zenodo.md) is a placeholder. Record the parent Git commit, calibration, device profile and simulation status with each experiment. Publication is manual.

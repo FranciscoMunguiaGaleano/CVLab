@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cvlab-workflows"
+version = "0.1.0"
+description = "Supervised CVLab workflows, curve analysis and reporting"
+requires-python = ">=3.9"
+dependencies = [
+  "cvlab", "cvlab-ai-scientist", "requests", "matplotlib", "pandas",
+  "numpy", "scipy", "Pillow", "kneed", "reportlab"
+]
+
+[project.scripts]
+cvlab-workflow = "CVLabWorkflows.workflow_executer:main"
+
+[tool.setuptools]
+packages = ["CVLabWorkflows", "CVLabWorkflowsCore"]
+include-package-data = false
