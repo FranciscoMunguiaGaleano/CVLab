@@ -1,0 +1,73 @@
+material,model,report,source_pdf,peak,reference,llm,classification,reference_criterion
+Potassium ferricyanide,Luna,1,report_luna_1.pdf,anodic,present,present,TP,automatic table
+Potassium ferricyanide,Luna,1,report_luna_1.pdf,cathodic,present,present,TP,automatic table
+Potassium ferricyanide,Luna,2,report_luna_2.pdf,anodic,present,present,TP,automatic table
+Potassium ferricyanide,Luna,2,report_luna_2.pdf,cathodic,present,present,TP,automatic table
+Potassium ferricyanide,Luna,3,report_luna_3.pdf,anodic,present,present,TP,automatic table
+Potassium ferricyanide,Luna,3,report_luna_3.pdf,cathodic,present,present,TP,automatic table
+Potassium ferricyanide,Terra,1,report_terra_1.pdf,anodic,present,present,TP,automatic table
+Potassium ferricyanide,Terra,1,report_terra_1.pdf,cathodic,present,present,TP,automatic table
+Potassium ferricyanide,Terra,2,report_terra_2.pdf,anodic,present,present,TP,automatic table
+Potassium ferricyanide,Terra,2,report_terra_2.pdf,cathodic,present,present,TP,automatic table
+Potassium ferricyanide,Terra,3,report_terra_3.pdf,anodic,present,present,TP,automatic table
+Potassium ferricyanide,Terra,3,report_terra_3.pdf,cathodic,present,present,TP,automatic table
+Potassium ferricyanide,Astra,1,report_astra_1.pdf,anodic,present,present,TP,automatic table
+Potassium ferricyanide,Astra,1,report_astra_1.pdf,cathodic,present,present,TP,automatic table
+Potassium ferricyanide,Astra,2,report_astra_2.pdf,anodic,present,present,TP,automatic table
+Potassium ferricyanide,Astra,2,report_astra_2.pdf,cathodic,present,present,TP,automatic table
+Potassium ferricyanide,Astra,3,report_astra_3.pdf,anodic,present,present,TP,automatic table
+Potassium ferricyanide,Astra,3,report_astra_3.pdf,cathodic,present,present,TP,automatic table
+Vitamin C,Luna,1,report_luna_1(1).pdf,anodic,present,present,TP,automatic table
+Vitamin C,Luna,1,report_luna_1(1).pdf,cathodic,no_resolved_peak,N/A,TN,automated graph confirms unresolved cathodic peak; no values in table
+Vitamin C,Luna,2,report_luna_2(1).pdf,anodic,present,present,TP,automatic table
+Vitamin C,Luna,2,report_luna_2(1).pdf,cathodic,no_resolved_peak,N/A,TN,automated graph confirms unresolved cathodic peak; no values in table
+Vitamin C,Luna,3,report_luna_3(1).pdf,anodic,present,present,TP,automatic table
+Vitamin C,Luna,3,report_luna_3(1).pdf,cathodic,no_resolved_peak,N/A,TN,automated graph confirms unresolved cathodic peak; no values in table
+Vitamin C,Terra,1,report_terra_1(1).pdf,anodic,present,present,TP,automatic table
+Vitamin C,Terra,1,report_terra_1(1).pdf,cathodic,no_resolved_peak,N/A,TN,automated graph confirms unresolved cathodic peak; no values in table
+Vitamin C,Terra,2,report_terra_2(1).pdf,anodic,present,present,TP,automatic table
+Vitamin C,Terra,2,report_terra_2(1).pdf,cathodic,no_resolved_peak,N/A,TN,automated graph confirms unresolved cathodic peak; no values in table
+Vitamin C,Terra,3,report_terra_3(1).pdf,anodic,present,present,TP,automatic table
+Vitamin C,Terra,3,report_terra_3(1).pdf,cathodic,no_resolved_peak,N/A,TN,automated graph confirms unresolved cathodic peak; no values in table
+Vitamin C,Astra,1,report_astra_1(1).pdf,anodic,present,present,TP,automatic table
+Vitamin C,Astra,1,report_astra_1(1).pdf,cathodic,no_resolved_peak,N/A,TN,automated graph confirms unresolved cathodic peak; no values in table
+Vitamin C,Astra,2,report_astra_2(1).pdf,anodic,present,present,TP,automatic table
+Vitamin C,Astra,2,report_astra_2(1).pdf,cathodic,no_resolved_peak,N/A,TN,automated graph confirms unresolved cathodic peak; no values in table
+Vitamin C,Astra,3,report_astra_3(1).pdf,anodic,present,present,TP,automatic table
+Vitamin C,Astra,3,report_astra_3(1).pdf,cathodic,no_resolved_peak,N/A,TN,automated graph confirms unresolved cathodic peak; no values in table
+PEDOT,Luna,1,report_luna_1(2).pdf,anodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Luna,1,report_luna_1(2).pdf,cathodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Luna,2,report_luna_2(2).pdf,anodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Luna,2,report_luna_2(2).pdf,cathodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Luna,3,report_luna_3(2).pdf,anodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Luna,3,report_luna_3(2).pdf,cathodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Terra,1,report_terra_1(2).pdf,anodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Terra,1,report_terra_1(2).pdf,cathodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Terra,2,report_terra_2(2).pdf,anodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Terra,2,report_terra_2(2).pdf,cathodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Terra,3,report_terra_3(2).pdf,anodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Terra,3,report_terra_3(2).pdf,cathodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Astra,1,report_astra_1(2).pdf,anodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Astra,1,report_astra_1(2).pdf,cathodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Astra,2,report_astra_2(2).pdf,anodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Astra,2,report_astra_2(2).pdf,cathodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Astra,3,report_astra_3(2).pdf,anodic,present,present,TP,"automated extrema, not discrete redox identity"
+PEDOT,Astra,3,report_astra_3(2).pdf,cathodic,present,present,TP,"automated extrema, not discrete redox identity"
+Carbon,Luna,1,report_luna_1(3).pdf,anodic,no_resolved_peak,present,FP,user-confirmed automated non-detection; no Section 4.4
+Carbon,Luna,1,report_luna_1(3).pdf,cathodic,no_resolved_peak,present,FP,user-confirmed automated non-detection; no Section 4.4
+Carbon,Luna,2,report_luna_2(3).pdf,anodic,no_resolved_peak,present,FP,user-confirmed automated non-detection; no Section 4.4
+Carbon,Luna,2,report_luna_2(3).pdf,cathodic,no_resolved_peak,N/A,TN,user-confirmed automated non-detection; no Section 4.4
+Carbon,Luna,3,report_luna_3(3).pdf,anodic,no_resolved_peak,present,FP,user-confirmed automated non-detection; no Section 4.4
+Carbon,Luna,3,report_luna_3(3).pdf,cathodic,no_resolved_peak,N/A,TN,user-confirmed automated non-detection; no Section 4.4
+Carbon,Terra,1,report_terra_1(3).pdf,anodic,no_resolved_peak,present,FP,user-confirmed automated non-detection; no Section 4.4
+Carbon,Terra,1,report_terra_1(3).pdf,cathodic,no_resolved_peak,N/A,TN,user-confirmed automated non-detection; no Section 4.4
+Carbon,Terra,2,report_terra_2(3).pdf,anodic,no_resolved_peak,present,FP,user-confirmed automated non-detection; no Section 4.4
+Carbon,Terra,2,report_terra_2(3).pdf,cathodic,no_resolved_peak,N/A,TN,user-confirmed automated non-detection; no Section 4.4
+Carbon,Terra,3,report_terra_3(3).pdf,anodic,no_resolved_peak,N/A,TN,user-confirmed automated non-detection; no Section 4.4
+Carbon,Terra,3,report_terra_3(3).pdf,cathodic,no_resolved_peak,N/A,TN,user-confirmed automated non-detection; no Section 4.4
+Carbon,Astra,1,report_astra_1(3).pdf,anodic,no_resolved_peak,present,FP,user-confirmed automated non-detection; no Section 4.4
+Carbon,Astra,1,report_astra_1(3).pdf,cathodic,no_resolved_peak,N/A,TN,user-confirmed automated non-detection; no Section 4.4
+Carbon,Astra,2,report_astra_2(3).pdf,anodic,no_resolved_peak,present,FP,user-confirmed automated non-detection; no Section 4.4
+Carbon,Astra,2,report_astra_2(3).pdf,cathodic,no_resolved_peak,N/A,TN,user-confirmed automated non-detection; no Section 4.4
+Carbon,Astra,3,report_astra_3(3).pdf,anodic,no_resolved_peak,present,FP,user-confirmed automated non-detection; no Section 4.4
+Carbon,Astra,3,report_astra_3(3).pdf,cathodic,no_resolved_peak,N/A,TN,user-confirmed automated non-detection; no Section 4.4

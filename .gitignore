@@ -46,5 +46,11 @@ experiments/
 # Synthetic documentation input only
 !docs/examples/demo-solution.json
 
+# Curated evaluation inputs only. Keep generated outputs and other runs local.
+!/CvLab_Evaluations/results/
+/CvLab_Evaluations/results/*
+!/CvLab_Evaluations/results/cvlab_peak_measurements_36_reports.csv
+!/CvLab_Evaluations/results/cvlab_peak_identification_36_reports.csv
+
 # Editable Python packages
 *.egg-info/

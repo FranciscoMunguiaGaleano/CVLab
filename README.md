@@ -135,6 +135,7 @@ The backend and simulator include [offline checks](docs/installation.md#offline-
 | Run an experiment or regenerate a report | [CVLabWorkflows](CVLabWorkflows/README.md) |
 | Reuse station operations and scientific analysis | [CVLabWorkflowsCore](CVLabWorkflowsCore/README.md) |
 | Understand proposals, prompts and interpretation | [CVLabAIScientist](CVLabAIScientist/README.md) |
+| Reproduce the 36-report evaluation from two curated CSVs, offline | [CvLab_Evaluations](CvLab_Evaluations/README.md) |
 | Calibrate the analogue probe | [CVLabPhCalibrator](CVLabPhCalibrator/README.md) |
 | Read a Toledo meter | [phMetterToledopy](phMetterToledopy/README.md) |
 | Explore potentiostat APIs | [CVLabPotentiostats](CVLabPotentiostats/README.md) |
