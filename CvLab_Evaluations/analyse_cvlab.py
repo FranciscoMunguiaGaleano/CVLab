@@ -276,7 +276,7 @@ def pooled_summary(quant: pd.DataFrame) -> pd.DataFrame:
 
 
 def setup_style() -> None:
-    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10,
+    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 14,
                          "text.color": "#102D50", "axes.labelcolor": "#294967",
                          "axes.titlecolor": "#103966", "axes.titleweight": "semibold",
                          "axes.facecolor": "#F6FAFF", "axes.edgecolor": "#99B4CB",
@@ -289,7 +289,7 @@ def setup_style() -> None:
 def save_figure(fig, out: Path, name: str, dpi: int, formats: list[str]) -> None:
     # Keep the crop symmetric when legends or annotations extend to one side.
     fig.canvas.draw()
-    bounds = fig.get_tightbbox(fig.canvas.get_renderer()).padded(0.1)
+    bounds = fig.get_tightbbox(fig.canvas.get_renderer()).padded(0.045)
     margin = min(bounds.x0, fig.get_figwidth() - bounds.x1)
     bounds.x0, bounds.x1 = margin, fig.get_figwidth() - margin
     for fmt in formats:
@@ -306,7 +306,40 @@ PANEL = {
 }
 
 
-def point_panel(ax, raw: pd.DataFrame, mat: str, feature: str, letter: str) -> None:
+REPORT_SIZE = 8
+REPORT_EDGE = 2
+MEAN_SIZE = 7
+REFERENCE_WIDTH = 2.1
+
+
+def draw_reports(ax, index: int, model: str, series: np.ndarray) -> int:
+    """Separate coincident reports horizontally, reserving the right side for the mean."""
+    mask = np.isfinite(series)
+    values = series[mask]
+    if not len(values):
+        return 0
+    color = COLORS[model]
+    offsets = np.linspace(-.33, .09, len(series))
+    ax.scatter(index + offsets[mask], values, s=REPORT_SIZE**2, facecolor="white",
+               edgecolor=color, linewidth=REPORT_EDGE, zorder=3)
+    deviation = values.std(ddof=1) if len(values) > 1 else None
+    ax.errorbar(index + .34, values.mean(), yerr=deviation, fmt="D", color=color,
+                markersize=MEAN_SIZE, capsize=4, capthick=2, elinewidth=2.2, zorder=4)
+    return len(values)
+
+
+def center_panel_titles(fig, axes) -> None:
+    """Center each title over the full panel width, including the y-axis label and ticks."""
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    for ax in axes:
+        bounds = ax.yaxis.get_tightbbox(renderer)
+        left = bounds.x0 if bounds is not None else ax.bbox.x0
+        center = (left + ax.bbox.x1) / 2
+        ax.title.set_x((center - ax.bbox.x0) / ax.bbox.width)
+
+
+def point_panel(ax, raw: pd.DataFrame, mat: str, feature: str) -> None:
     """Points are individual reports; diamonds are means, bars are sample SD."""
     title, ylabel = PANEL[feature]
     part = raw[raw.material == mat]
@@ -314,32 +347,21 @@ def point_panel(ax, raw: pd.DataFrame, mat: str, feature: str, letter: str) -> N
     scale = 1000 if unit == "V" else 1e6
     automatic = part[f"auto_{feature}_{unit}"].iloc[0] * scale
     if np.isfinite(automatic):
-        ax.axhline(automatic, color="#455E79", linestyle="--", lw=1.2, zorder=1)
+        ax.axhline(automatic, color="#455E79", linestyle="--", lw=REFERENCE_WIDTH, zorder=1)
     any_missing = False
     for j, model in enumerate(MODELS):
         series = part[part.model == model].sort_values("report")[f"llm_{feature}_{unit}"].to_numpy() * scale
-        mask = np.isfinite(series)
-        values = series[mask]
-        if len(values):
-            # Horizontal offsets make identical measurements visible.
-            jitter = np.linspace(-.19, -.03, len(series))
-            ax.scatter(j+jitter[mask], values, s=29, facecolor="white", edgecolor=COLORS[model],
-                       linewidth=1.3, zorder=3)
-            if len(values) > 1:
-                ax.errorbar(j+.17, values.mean(), yerr=values.std(ddof=1), fmt="D",
-                            color=COLORS[model], markersize=4, capsize=3, lw=1.3, zorder=4)
-            elif len(values) == 1:
-                ax.scatter(j+.17, values[0], marker="D", s=23, color=COLORS[model], zorder=4)
-        if mat == "Carbon" or len(values) < len(series):
+        count = draw_reports(ax, j, model, series)
+        if mat == "Carbon" or count < len(series):
             any_missing = True
-            ax.text(j, .96, f"{len(values)}/{len(series)} numeric", transform=ax.get_xaxis_transform(),
-                    ha="center", va="top", color=COLORS[model], fontsize=8)
+            ax.text(j, .96, f"{count}/{len(series)}", transform=ax.get_xaxis_transform(),
+                    ha="center", va="top", color=COLORS[model], fontsize=14)
     if mat == "PEDOT" and feature == "peak_to_peak_separation":
-        title = "Extremum spacing (exploratory)"
-    ax.set_title(f"({letter})  {title}", loc="left", fontsize=10, fontweight="semibold")
+        title = "Gap (exploratory)"
+    ax.set_title(title, loc="center", pad=10, fontsize=14, fontweight="semibold")
     ax.set_ylabel(ylabel)
-    ax.set_xticks(range(3), MODELS)
-    ax.set_xlim(-.42, 2.42)
+    ax.set_xticks(range(3), MODELS, rotation=35, ha="right", rotation_mode="anchor")
+    ax.set_xlim(-.52, 2.52)
     ax.yaxis.set_major_locator(MaxNLocator(5))
     ax.yaxis.set_major_formatter(ScalarFormatter(useOffset=False))
     ax.grid(axis="y", alpha=.23, lw=.5)
@@ -354,52 +376,60 @@ def point_panel(ax, raw: pd.DataFrame, mat: str, feature: str, letter: str) -> N
         ax.set_ylim(low, high + .16*(high-low))
 
 
-def point_legend(ax, notes: str, show_reference: bool = True) -> None:
+def point_legend(ax, notes: str, *, side_by_side: bool = False) -> None:
     ax.axis("off")
     handles = [
-        Line2D([], [], marker="o", color="#455E79", markerfacecolor="white", linestyle="None", label="Individual report"),
-        Line2D([], [], marker="D", color="#455E79", linestyle="None", label="Mean ± sample SD"),
+        Line2D([], [], marker="o", markersize=REPORT_SIZE, markeredgewidth=REPORT_EDGE, color="#455E79", markerfacecolor="white", linestyle="None", label="Individual report"),
+        Line2D([], [], marker="D", markersize=MEAN_SIZE, color="#455E79", linestyle="None", label="Mean ± sample SD"),
     ]
-    if show_reference:
-        handles.append(Line2D([], [], linestyle="--", color="#455E79", label="Automated reference"))
-    ax.legend(handles=handles, loc="upper left", frameon=False, fontsize=10)
-    ax.text(.02, .45, notes, transform=ax.transAxes, va="top", fontsize=9, color="#455E79", linespacing=1.6)
+    handles.append(Line2D([], [], lw=REFERENCE_WIDTH, linestyle="--", color="#455E79", label="Automated reference"))
+    ax.legend(handles=handles, loc="upper left", borderaxespad=0, borderpad=.1, frameon=False, handlelength=1.2, handletextpad=.4, columnspacing=.8, fontsize=14)
+    x, y = (.51, .95) if side_by_side else (.02, .49)
+    ax.text(x, y, notes, transform=ax.transAxes, va="top", fontsize=14, color="#455E79", linespacing=1.15)
 
 
 def plot_materials(raw: pd.DataFrame, out: Path, dpi: int, formats: list[str]) -> None:
     plans = [
-        (MATERIALS[0], "Ferricyanide", list(PANEL), (2, 3), (10.5, 6.3),
-         "3 reports per model\n1 common automated reference\nPeak currents: raw table values\nOnsets excluded from figure",
+        (MATERIALS[0], "Ferricyanide", list(PANEL), (3, 2), (6.6, 11.6),
+         "3 reports per model\nShared reference\nRaw peak currents\nOnsets excluded",
          "ferricyanide_individual_points"),
-        ("Vitamin C", "Vitamin C", ["anodic_peak_potential", "anodic_peak_current"], (1, 3), (10.5, 3.7),
-         "3 reports per model\n1 common automated reference\nNo resolved cathodic peak\nOnsets excluded from figure",
+        ("Vitamin C", "Vitamin C", ["anodic_peak_potential", "anodic_peak_current"], (2, 2), (6.6, 5.8),
+         "3 reports per model\nShared reference\nNo cathodic peak found\nOnsets excluded",
          "vitamin_c_individual_points"),
-        ("PEDOT", "PEDOT", list(PANEL), (2, 3), (10.5, 6.3),
-         "3 reports per model\n1 common automated reference\nBroad extrema, not a discrete pair\nN/A values not plotted as zero",
+        ("PEDOT", "PEDOT", list(PANEL), (3, 2), (6.6, 11.6),
+         "3 reports per model\nShared reference\nBroad extrema\nN/A omitted",
          "pedot_individual_points"),
         ("Carbon", "Carbon", ["anodic_peak_potential", "anodic_peak_current", "cathodic_peak_potential", "cathodic_peak_current"],
-         (2, 2), (8.5, 5.7), "", "carbon_individual_points"),
+         (2, 2), (6.6, 9.2), "", "carbon_individual_points"),
     ]
     for mat, label, features, shape, size, notes, stem in plans:
-        fig, axs = plt.subplots(*shape, figsize=size)
+        ratios = [3, 1] if mat == "Vitamin C" else None
+        fig, axs = plt.subplots(*shape, figsize=size, height_ratios=ratios)
         axes = np.asarray(axs).ravel()
         for i, feature in enumerate(features):
-            point_panel(axes[i], raw, mat, feature, chr(97+i))
+            point_panel(axes[i], raw, mat, feature)
         if mat == "Carbon":
-            title = "Carbon | Peaks reported despite automated non-detection"
+            title = "Carbon | Reported peaks\nAutomated method detected none"
             fig.legend(handles=[
-                Line2D([], [], marker="o", color="#455E79", markerfacecolor="white", linestyle="None", label="Individual reported value"),
-                Line2D([], [], marker="D", color="#455E79", linestyle="None", label="Mean ± sample SD (when n ≥ 2)")],
-                loc="lower center", frameon=False, ncol=2, fontsize=9)
-            rect = [0, .065, 1, .92]
-            fontsize = 13
+                Line2D([], [], marker="o", markersize=REPORT_SIZE, markeredgewidth=REPORT_EDGE, color="#455E79", markerfacecolor="white", linestyle="None", label="Individual report"),
+                Line2D([], [], marker="D", markersize=MEAN_SIZE, color="#455E79", linestyle="None", label="Mean ± SD (n ≥ 2)")],
+                loc="lower center", frameon=False, ncol=2, fontsize=14)
+            rect = [0, .065, 1, .98]
+            fontsize = 16
         else:
             title = f"{label} | CV feature quantification"
-            point_legend(axes[len(features)], notes)
-            rect = [0, 0, 1, .92]
-            fontsize = 15
+            if mat == "Vitamin C":
+                for ax in axs[1]:
+                    ax.remove()
+                legend_ax = fig.add_subplot(axs[0, 0].get_gridspec()[1, :])
+                point_legend(legend_ax, notes, side_by_side=True)
+            else:
+                point_legend(axes[len(features)], notes)
+            rect = [0, 0, 1, .98]
+            fontsize = 18
         fig.suptitle(title, fontsize=fontsize, fontweight="semibold", x=0.5, ha="center")
-        fig.tight_layout(rect=rect, w_pad=2, h_pad=1.6)
+        fig.tight_layout(pad=.55, rect=rect, w_pad=.25, h_pad=.65)
+        center_panel_titles(fig, axes[:len(features)])
         save_figure(fig, out, stem, dpi, formats)
 
 
@@ -409,9 +439,9 @@ def plot_identification(ident: pd.DataFrame, out: Path, dpi: int, formats: list[
     for mat, peak in rows:
         part = ident[(ident.material == mat) & (ident.peak == peak)]
         arr.append([sum(part.loc[part.model == model, "classification"].isin(["TP", "TN"])) for model in MODELS])
-        labels.append(f"{MATERIAL_LABELS[MATERIALS.index(mat)]} — {peak.capitalize()}")
+        labels.append(f"{MATERIAL_LABELS[MATERIALS.index(mat)]}\n{peak.capitalize()}")
     arr = np.asarray(arr)
-    fig, ax = plt.subplots(figsize=(7.7, 5.5))
+    fig, ax = plt.subplots(figsize=(6.6, 9.2))
     ax.imshow(arr, cmap=ListedColormap(["#EDF6FF", "#A6D9F6", "#3275BE", "#143E76"]), vmin=-.5, vmax=3.5, aspect="auto")
     ax.set_xticks(range(3), MODELS, fontweight="semibold")
     ax.set_yticks(range(len(rows)), labels)
@@ -421,43 +451,43 @@ def plot_identification(ident: pd.DataFrame, out: Path, dpi: int, formats: list[
         for j, model in enumerate(MODELS):
             part = ident[(ident.material == mat) & (ident.peak == peak) & (ident.model == model)]
             count = part.classification.value_counts()
-            desc = " · ".join(f"{count.get(k, 0)} {k}" for k in ["TP", "TN", "FP", "FN"] if count.get(k, 0))
+            desc = "\n".join(f"{count.get(k, 0)} {k}" for k in ["TP", "TN", "FP", "FN"] if count.get(k, 0))
             ax.text(j, i, f"{arr[i,j]}/{len(part)}\n{desc}", ha="center", va="center",
-                    color="white" if arr[i,j] >= 2 else "#102F52", fontsize=10)
+                    color="white" if arr[i,j] >= 2 else "#102F52", fontsize=14)
         if i % 2 == 1 and i < len(rows)-1:
             ax.axhline(i+.5, color="white", lw=2.3)
     for x in [.5, 1.5]:
         ax.axvline(x, color="white", lw=2)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    fig.suptitle("Peak identification agreement with the automated reference", fontsize=13,
+    fig.suptitle("Peak identification agreement\nwith the automated reference", fontsize=16,
                  fontweight="semibold", x=0.5, ha="center")
-    fig.text(.05, .025, "Cells show correct detections / 3 reports, with classification counts.\n"
-             "Carbon reference: experimenter-confirmed automated non-detection. PEDOT: broad extrema.",
-             fontsize=9, color="#455E79")
-    fig.tight_layout(rect=[0, .08, 1, .91])
+    fig.text(.05, .025, "Correct detections per 3 reports and counts.\n"
+             "Carbon: confirmed automated non-detection.\nPEDOT: broad extrema.",
+             fontsize=14, color="#455E79")
+    fig.tight_layout(rect=[0, .12, 1, 1])
     save_figure(fig, out, "cvlab_peak_identification_heatmap", dpi, formats)
 
 
 def plot_pooled(pooled: pd.DataFrame, out: Path, dpi: int, formats: list[str]) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(8.2, 3.7))
+    fig, axes = plt.subplots(2, 1, figsize=(6.4, 9.2))
     for ax, unit, title in zip(axes, ["mV", "uA"], ["Potential measurements (mV)", "Current measurements (µA)"]):
         part = pooled[pooled.unit == unit].set_index("model").reindex(MODELS)
         values = part.pooled_mean_absolute_deviation.to_numpy()
         bars = ax.bar(MODELS, values, color=[COLORS[m] for m in MODELS], width=.53)
-        ax.bar_label(bars, labels=[f"{v:.3g}" for v in values], padding=4, fontsize=10)
-        ax.set_title(title, fontsize=11, fontweight="semibold")
-        ax.set_ylabel("Pooled mean absolute deviation")
-        ax.set_ylim(0, max(values)*1.24)
+        ax.bar_label(bars, labels=[f"{v:.3g}" for v in values], padding=4, fontsize=14)
+        ax.set_title(title, fontsize=14, fontweight="semibold")
+        ax.set_ylabel("Pooled mean absolute\ndeviation")
+        ax.set_ylim(0, max(values)*1.38)
         ax.text(.97, .95, f"n = {int(part.n_paired.iloc[0])} pairs/model", transform=ax.transAxes,
-                ha="right", va="top", fontsize=8, color="#455E79")
+                ha="right", va="top", fontsize=14, color="#455E79")
         ax.grid(axis="y", lw=.5, alpha=.23)
         ax.set_axisbelow(True)
-    fig.suptitle("Agreement with the automated method | pooled numerical deviations", fontsize=12,
+    fig.suptitle("Agreement with the automated method\nPooled numerical deviations", fontsize=15,
                  fontweight="semibold", x=0.5, ha="center")
-    fig.text(.05, .018, "Matched anodic/cathodic peak estimates only; excludes Carbon, onsets and peak separation.\n"
-             "Each reported peak position or current estimate receives equal weight.", fontsize=8, color="#455E79")
-    fig.tight_layout(rect=[0, .09, 1, .90])
+    fig.text(.05, .018, "Matched anodic/cathodic peak estimates only.\nExcludes Carbon, onsets and peak separation.\n"
+             "All estimates have equal weight.", fontsize=14, color="#455E79")
+    fig.tight_layout(rect=[0, .13, 1, 1])
     save_figure(fig, out, "cvlab_pooled_deviation", dpi, formats)
 
 
@@ -511,7 +541,7 @@ def onset_summaries(quant: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd
     return stats, pairs, pd.DataFrame(records)
 
 
-def onset_panel(ax, raw: pd.DataFrame, material: str, direction: str, letter: str) -> None:
+def onset_panel(ax, raw: pd.DataFrame, material: str, direction: str) -> None:
     """Show every reported onset, including counts of non-numerical reports."""
     part = raw[raw.material == material]
     if direction == "anodic":
@@ -519,32 +549,22 @@ def onset_panel(ax, raw: pd.DataFrame, material: str, direction: str, letter: st
             reference = part[f"auto_{ref}_V"].iloc[0] * 1000
             if np.isfinite(reference):
                 ax.axhline(reference, color=ONSET_COLORS[ref], linestyle=ONSET_LINESTYLES[ref],
-                           lw=1.45, zorder=1)
+                           lw=REFERENCE_WIDTH, zorder=1)
     else:
         reference = part["auto_cathodic_onset_potential_V"].iloc[0] * 1000
         if np.isfinite(reference):
-            ax.axhline(reference, color="#455E79", linestyle="--", lw=1.45, zorder=1)
+            ax.axhline(reference, color="#455E79", linestyle="--", lw=REFERENCE_WIDTH, zorder=1)
     have_values = False
     for j, model in enumerate(MODELS):
         values = part[part.model == model].sort_values("report")[f"llm_{direction}_onset_potential_V"].to_numpy() * 1000
-        mask = np.isfinite(values)
-        valid = values[mask]
-        if len(valid):
-            have_values = True
-            offsets = np.linspace(-.19, -.03, len(values))
-            ax.scatter(j + offsets[mask], valid, s=32, facecolor="white", edgecolor=COLORS[model],
-                       linewidth=1.25, zorder=3)
-            if len(valid) > 1:
-                ax.errorbar(j+.17, valid.mean(), yerr=valid.std(ddof=1), fmt="D",
-                            color=COLORS[model], markersize=4, capsize=3, lw=1.2, zorder=4)
-            else:
-                ax.scatter(j+.17, valid[0], marker="D", s=25, color=COLORS[model], zorder=4)
-        ax.text(j, .95, f"{len(valid)}/{len(values)} numeric", transform=ax.get_xaxis_transform(),
-                ha="center", va="top", color=COLORS[model], fontsize=9)
+        count = draw_reports(ax, j, model, values)
+        have_values |= count > 0
+        ax.text(j, .95, f"{count}/{len(values)}", transform=ax.get_xaxis_transform(),
+                ha="center", va="top", color=COLORS[model], fontsize=14)
     label = "PEDOT:PSS" if material == "PEDOT" else MATERIAL_LABELS[MATERIALS.index(material)]
-    ax.set_title(f"({letter})  {label}", loc="left", fontsize=11, fontweight="semibold")
-    ax.set_xticks(range(3), MODELS)
-    ax.set_xlim(-.45, 2.45)
+    ax.set_title(label, loc="center", pad=10, fontsize=14, fontweight="semibold")
+    ax.set_xticks(range(3), MODELS, rotation=35, ha="right", rotation_mode="anchor")
+    ax.set_xlim(-.52, 2.52)
     ax.set_ylabel("Onset potential (mV)")
     ax.yaxis.set_major_locator(MaxNLocator(5))
     ax.yaxis.set_major_formatter(ScalarFormatter(useOffset=False))
@@ -556,8 +576,8 @@ def onset_panel(ax, raw: pd.DataFrame, material: str, direction: str, letter: st
         ax.set_yticks([])
         ax.set_ylabel("")
         ax.spines["left"].set_visible(False)
-        ax.text(.5, .48, "No numerical onset reported", ha="center", va="center",
-                transform=ax.transAxes, fontsize=10, color="#455E79")
+        ax.text(.5, .48, "No numerical\nonset reported", ha="center", va="center",
+                transform=ax.transAxes, fontsize=14, color="#455E79")
     else:
         low, high = ax.get_ylim()
         span = high-low
@@ -570,25 +590,26 @@ def onset_panel(ax, raw: pd.DataFrame, material: str, direction: str, letter: st
 
 def plot_onsets(raw: pd.DataFrame, out: Path, dpi: int, formats: list[str]) -> None:
     for direction in ("anodic", "cathodic"):
-        fig, axes = plt.subplots(2, 2, figsize=(9.0, 6.7))
+        fig, axes = plt.subplots(2, 2, figsize=(6.6, 10.3))
         for i, mat in enumerate(MATERIALS):
-            onset_panel(axes.ravel()[i], raw, mat, direction, chr(97+i))
+            onset_panel(axes.ravel()[i], raw, mat, direction)
         handles = [
-            Line2D([], [], marker="o", color="#455E79", markerfacecolor="white", linestyle="None", label="Individual report"),
-            Line2D([], [], marker="D", color="#455E79", linestyle="None", label="Mean ± sample SD (n ≥ 2)"),
+            Line2D([], [], marker="o", markersize=REPORT_SIZE, markeredgewidth=REPORT_EDGE, color="#455E79", markerfacecolor="white", linestyle="None", label="Individual report"),
+            Line2D([], [], marker="D", markersize=MEAN_SIZE, color="#455E79", linestyle="None", label="Mean ± SD (n ≥ 2)"),
         ]
         if direction == "anodic":
             handles += [Line2D([], [], color=ONSET_COLORS[ref], linestyle=ONSET_LINESTYLES[ref],
-                               lw=1.45, label=ONSET_LABELS[ref]) for ref in ONSETS]
+                               lw=REFERENCE_WIDTH, label=ONSET_LABELS[ref]) for ref in ONSETS]
         fig.suptitle(f"{direction.capitalize()} onset potential estimates", x=0.5, ha="center",
-                     fontsize=14, fontweight="semibold")
-        fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(.5,.045),
-                   ncol=3 if direction == "anodic" else 2, frameon=False, fontsize=9)
-        note = ("Automated anodic references use three definitions; none available for Carbon."
+                     fontsize=17, fontweight="semibold")
+        fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(.5,.075),
+                   ncol=2, frameon=False, handlelength=1.2, handletextpad=.4, columnspacing=.8, fontsize=14)
+        note = ("Three reference methods; none for Carbon."
                 if direction == "anodic" else
-                "No automated numerical cathodic onset reference is available; descriptive comparison only.")
-        fig.text(.055, .018, note + " N/A values are not plotted as zero.", fontsize=8.4, color="#455E79")
-        fig.tight_layout(rect=[0, .14 if direction == "anodic" else .11, 1, .93], h_pad=1.7, w_pad=2)
+                "Descriptive comparison only; no numerical reference.")
+        fig.text(.5, .015, note + "\nN/A values are omitted.", ha="center", fontsize=14, color="#455E79")
+        fig.tight_layout(rect=[0, .22 if direction == "anodic" else .15, 1, 1], h_pad=.75, w_pad=.25)
+        center_panel_titles(fig, axes.ravel())
         save_figure(fig, out, f"cvlab_{direction}_onset_potentials", dpi, formats)
 
 

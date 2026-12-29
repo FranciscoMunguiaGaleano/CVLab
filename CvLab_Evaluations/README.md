@@ -9,6 +9,7 @@ does not require the PDF reports or any LLM/API access.
 ```
 CvLab_Evaluations/
 ├── analyse_cvlab.py
+├── compose_figures.py
 ├── requirements.txt
 ├── README.md
 └── results/
@@ -136,3 +137,34 @@ are unchanged.
 
 The default script now produces **eight figures** in PNG and PDF and
 **eight CSV outputs**, together with the analysis manifest.
+
+## Paper figures from images
+
+Run `python compose_figures.py` from this directory with the original image
+folders in `results/cvs_imgs/` and `results/electrodes_imgs/`. Both use the
+subfolders `ferricyanade`, `vit_c`, `pedot_pss` and `carbon`. These inputs
+are ignored by Git and must be available locally.
+
+The script writes `cvlab_cvs` (180 mm wide) and `cvlab_electrodes` (85 mm
+wide) to `results/generated/pdf/` and `results/generated/png/` (600 dpi).
+The PDF retains the source images at native resolution with vector headings.
+
+### Required files per material
+
+| Input folder | Files | Position in the figure |
+| --- | --- | --- |
+| `cvs_imgs/<material>/` | `CV_last_cycle.png`, `cv_analysis.png` | Top and bottom rows |
+| `electrodes_imgs/<material>/` | `electrode_before.png`, `electrode_after.png`, `electrode_after_polishing.png` | Left to right |
+
+Keep the folder spelling `ferricyanade` for Ferricyanide. Carbon requires only
+`CV_last_cycle.png`. Its analysis panel displays “No peaks detected”.
+The script reads the image format from the file contents, so JPEG photos
+with a `.png` extension work without conversion.
+
+### Manuscript layout
+
+Use the CV montage across two columns and the electrode montage in one.
+For the eight plots from `analyse_cvlab.py`, use one column (about 85 mm).
+Open circles represent individual reports. Diamonds show the mean, with
+sample standard deviation bars when at least two values are available.
+Horizontal offsets separate coincident reports without changing their values.
